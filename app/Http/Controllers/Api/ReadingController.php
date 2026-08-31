@@ -49,8 +49,10 @@ class ReadingController extends Controller
 
             $isOffline      = (bool) ($validated['is_offline'] ?? false);
             $meterReplaced  = (bool) ($validated['meter_replaced'] ?? false);
+            // Parse recorded_at as UTC (poller server runs UTC) then convert to app timezone (WIB/Asia/Jakarta)
+            // so the is_online freshness guard compares apples-to-apples with last_seen_at (stored in WIB)
             $recordedAt     = !empty($validated['recorded_at'])
-                ? \Carbon\Carbon::parse($validated['recorded_at'])->floorSecond()
+                ? \Carbon\Carbon::parse($validated['recorded_at'], 'UTC')->setTimezone(config('app.timezone'))->floorSecond()
                 : now()->floorSecond();
             $incomingKwhRaw = (float) ($validated['kwh_total'] ?? 0);
             $currentBaseline = (float) ($device->active_baseline_kwh ?? 0);
