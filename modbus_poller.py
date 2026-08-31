@@ -29,6 +29,15 @@ INTERVAL_SECONDS    = int(os.getenv('POLLING_INTERVAL', 300))
 DEBUG_RAW_REGISTERS = os.getenv('DEBUG_RAW_REGISTERS', 'false').lower() == 'true'
 # FRAMER: 'socket' (default Modbus TCP) or 'rtu' (Modbus RTU over TCP)
 MODBUS_FRAMER       = os.getenv('MODBUS_FRAMER', 'socket').lower()
+try:
+    from pymodbus.framer import FramerType
+    FRAMER_MAP = {
+        'socket': FramerType.SOCKET,
+        'rtu': FramerType.RTU
+    }
+    ACTIVE_FRAMER = FRAMER_MAP.get(MODBUS_FRAMER, FramerType.SOCKET)
+except (ImportError, AttributeError):
+    ACTIVE_FRAMER = MODBUS_FRAMER
 # Stagger start to avoid RS485 bus collision (seconds).
 STARTUP_DELAY       = int(os.getenv('STARTUP_DELAY', 0))
 # Delay between individual register reads (seconds).
@@ -172,7 +181,7 @@ def safe_round(val, digits=3):
 def poll_meter():
     global LAST_KWH_READING, LAST_POLL_TIME, LAST_METER_BOOT_ID, LAST_TELEMETRY, STALE_COUNT, OFFLINE_COUNT, LKV_CACHE
     
-    client = ModbusTcpClient(MODBUS_IP, port=MODBUS_PORT, timeout=2, framer=MODBUS_FRAMER)
+    client = ModbusTcpClient(MODBUS_IP, port=MODBUS_PORT, timeout=2, framer=ACTIVE_FRAMER)
     
     if not client.connect():
         print("[{}] STATUS: OFFLINE (Connection failed)".format(get_log_ts()), flush=True)
