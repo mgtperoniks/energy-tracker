@@ -9,7 +9,7 @@ import json
 import gc
 import glob
 import random
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 # Linux-only locking
 try:
@@ -29,15 +29,23 @@ INTERVAL_SECONDS    = int(os.getenv('POLLING_INTERVAL', 300))
 DEBUG_RAW_REGISTERS = os.getenv('DEBUG_RAW_REGISTERS', 'false').lower() == 'true'
 # FRAMER: 'socket' (default Modbus TCP) or 'rtu' (Modbus RTU over TCP)
 MODBUS_FRAMER       = os.getenv('MODBUS_FRAMER', 'socket').lower()
-try:
-    from pymodbus.framer import FramerType
-    FRAMER_MAP = {
-        'socket': FramerType.SOCKET,
-        'rtu': FramerType.RTU
-    }
-    ACTIVE_FRAMER = FRAMER_MAP.get(MODBUS_FRAMER, FramerType.SOCKET)
-except (ImportError, AttributeError):
-    ACTIVE_FRAMER = MODBUS_FRAMER
+
+def get_modbus_framer(framer_name):
+    name = (framer_name or 'socket').strip().lower()
+    # Try pymodbus 3.0 - 3.7 classes
+    try:
+        from pymodbus.framer.socket_framer import ModbusSocketFramer
+        from pymodbus.framer.rtu_framer import ModbusRtuFramer
+        return ModbusRtuFramer if name == 'rtu' else ModbusSocketFramer
+    except ImportError:
+        pass
+    # Try pymodbus 3.8+ FramerType
+    try:
+        from pymodbus.framer import FramerType
+        return FramerType.RTU if name == 'rtu' else FramerType.SOCKET
+    except (ImportError, AttributeError):
+        pass
+    return None
 # Stagger start to avoid RS485 bus collision (seconds).
 STARTUP_DELAY       = int(os.getenv('STARTUP_DELAY', 0))
 # Delay between individual register reads (seconds).
@@ -75,7 +83,8 @@ REG_BLOCK_3 = (3083, 2)  # PF
 REG_BLOCK_4 = (3203, 4)  # Wh
 
 def get_log_ts():
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    WIB = timezone(timedelta(hours=7))
+    return datetime.now(WIB).strftime("%Y-%m-%d %H:%M:%S")
 
 def acquire_lock():
     if fcntl is None:
@@ -109,7 +118,7 @@ def update_heartbeat(status, duration, kwh):
 def save_to_buffer(payload):
     try:
         if not os.path.exists(BUFFER_DIR): os.makedirs(BUFFER_DIR)
-        filename = "failed_{}.json".format(datetime.now().strftime("%Y%m%d_%H%M%S"))
+        filename = "failed_{}.json".format(datetime.now(timezone(timedelta(hours=7))).strftime("%Y%m%d_%H%M%S"))
         path = os.path.join(BUFFER_DIR, filename)
         with open(path, 'w') as f:
             json.dump(payload, f)
@@ -181,7 +190,11 @@ def safe_round(val, digits=3):
 def poll_meter():
     global LAST_KWH_READING, LAST_POLL_TIME, LAST_METER_BOOT_ID, LAST_TELEMETRY, STALE_COUNT, OFFLINE_COUNT, LKV_CACHE
     
-    client = ModbusTcpClient(MODBUS_IP, port=MODBUS_PORT, timeout=2, framer=ACTIVE_FRAMER)
+    framer_cls = get_modbus_framer(MODBUS_FRAMER)
+    if framer_cls is not None:
+        client = ModbusTcpClient(MODBUS_IP, port=MODBUS_PORT, timeout=2, framer=framer_cls)
+    else:
+        client = ModbusTcpClient(MODBUS_IP, port=MODBUS_PORT, timeout=2)
     
     if not client.connect():
         print("[{}] STATUS: OFFLINE (Connection failed)".format(get_log_ts()), flush=True)
@@ -194,7 +207,10 @@ def poll_meter():
         
         def safe_read(addr, count):
             try:
-                rr = client.read_holding_registers(address=addr, count=count, device_id=PHYSICAL_SLAVE_ID)
+                try:
+                    rr = client.read_holding_registers(address=addr, count=count, slave=PHYSICAL_SLAVE_ID)
+                except TypeError:
+                    rr = client.read_holding_registers(address=addr, count=count, device_id=PHYSICAL_SLAVE_ID)
                 if rr.isError(): return None
                 return rr.registers
             except Exception as e:
