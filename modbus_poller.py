@@ -36,7 +36,7 @@ INTER_REG_DELAY     = float(os.getenv('INTER_REG_DELAY', 0.2))
 
 # --- FILE PATHS ---
 LOCK_FILE      = "/tmp/modbus_slave_{}.lock".format(PHYSICAL_SLAVE_ID)
-BUFFER_DIR     = "storage/offline-buffer"
+BUFFER_DIR     = os.getenv('BUFFER_DIR', "storage/offline-buffer/slave_{}".format(PHYSICAL_SLAVE_ID))
 HEARTBEAT_FILE = "storage/poller-heartbeat-slave-{}.json".format(PHYSICAL_SLAVE_ID)
 
 # --- GLOBAL STATE ---
@@ -137,6 +137,16 @@ def process_buffer():
             else:
                 print("[{}] [REPLAY ERROR] Status: {}".format(get_log_ts(), response.status_code), flush=True)
                 break 
+        except json.JSONDecodeError as e:
+            # Corrupt JSON file: quarantine/skip so it doesn't block the entire queue forever
+            print("[{}] [REPLAY CORRUPT JSON] {} - skipping: {}".format(get_log_ts(), os.path.basename(f_path), e), flush=True)
+            corrupt_dir = os.path.join(BUFFER_DIR, "corrupt")
+            try:
+                if not os.path.exists(corrupt_dir): os.makedirs(corrupt_dir)
+                os.rename(f_path, os.path.join(corrupt_dir, os.path.basename(f_path)))
+            except Exception as mv_err:
+                print("[{}] [REPLAY QUARANTINE ERR] {}".format(get_log_ts(), mv_err), flush=True)
+                break
         except Exception as e:
             print("[{}] [REPLAY EXCEPTION] {}".format(get_log_ts(), e), flush=True)
             break
@@ -146,8 +156,18 @@ def process_buffer():
 
 def sanitize_float(val):
     if val is None: return None
-    if math.isnan(val) or math.isinf(val): return None
-    return val
+    try:
+        f = float(val)
+        if math.isnan(f) or math.isinf(f): return None
+        return f
+    except (ValueError, TypeError):
+        return None
+
+def safe_round(val, digits=3):
+    clean = sanitize_float(val)
+    if clean is None:
+        return None
+    return round(clean, digits)
 
 def poll_meter():
     global LAST_KWH_READING, LAST_POLL_TIME, LAST_METER_BOOT_ID, LAST_TELEMETRY, STALE_COUNT, OFFLINE_COUNT, LKV_CACHE
@@ -269,11 +289,11 @@ def poll_meter():
         data = {
             'slave_id':          REPORT_AS_SLAVE_ID,
             'meter_boot_id':     METER_BOOT_ID,
-            'kwh_total':         round(sanitize_float(kwh_total), 3) if kwh_total is not None else None,
-            'power_kw':          round(sanitize_float(kw), 3) if kw is not None else None,
-            'voltage':           round(sanitize_float(volts), 1) if volts is not None else None,
-            'current':           round(sanitize_float(amps), 2) if amps is not None else None,
-            'power_factor':      round(sanitize_float(pf), 3) if pf is not None else None,
+            'kwh_total':         safe_round(kwh_total, 3),
+            'power_kw':          safe_round(kw, 3),
+            'voltage':           safe_round(volts, 1),
+            'current':           safe_round(amps, 2),
+            'power_factor':      safe_round(pf, 3),
             'meter_replaced':    meter_replaced,
             'telemetry_quality': quality,
             'is_offline':        (quality == "OFFLINE")
@@ -327,6 +347,7 @@ def main():
 
         elapsed = time.time() - start_time
         payload['poll_duration_sec'] = round(elapsed, 3)
+        payload['recorded_at'] = get_log_ts()
 
         try:
             headers = {'X-Device-Token': DEVICE_TOKEN, 'Content-Type': 'application/json'}

@@ -32,6 +32,7 @@ class ReadingController extends Controller
                 'meter_replaced'    => 'nullable|boolean',
                 'telemetry_quality' => 'nullable|string',
                 'poll_duration_sec' => 'nullable|numeric',
+                'recorded_at'       => 'nullable|string',
             ]);
 
             $device = Device::where('slave_id', $validated['slave_id'])
@@ -48,7 +49,9 @@ class ReadingController extends Controller
 
             $isOffline      = (bool) ($validated['is_offline'] ?? false);
             $meterReplaced  = (bool) ($validated['meter_replaced'] ?? false);
-            $recordedAt     = now()->floorSecond();
+            $recordedAt     = !empty($validated['recorded_at'])
+                ? \Carbon\Carbon::parse($validated['recorded_at'])->floorSecond()
+                : now()->floorSecond();
             $incomingKwhRaw = (float) ($validated['kwh_total'] ?? 0);
             $currentBaseline = (float) ($device->active_baseline_kwh ?? 0);
             $quality        = $validated['telemetry_quality'] ?? ($isOffline ? 'OFFLINE' : 'GOOD');
@@ -114,12 +117,15 @@ class ReadingController extends Controller
                 $gapDetected ? 1 : 0,
             ]);
 
-            $device->update([
-                'is_online'           => !$isOffline,
-                'last_seen_at'        => $now,
-                'last_kwh_total'      => $normalizedKwhTotal,
-                'active_baseline_kwh' => $currentBaseline,
-            ]);
+            // Only update live device status if reading is at least as fresh as current last_seen_at
+            if (!$device->last_seen_at || $recordedAt->gte($device->last_seen_at)) {
+                $device->update([
+                    'is_online'           => !$isOffline,
+                    'last_seen_at'        => $recordedAt,
+                    'last_kwh_total'      => $normalizedKwhTotal,
+                    'active_baseline_kwh' => $currentBaseline,
+                ]);
+            }
 
             Log::info('Telemetry Saved', ['device_id' => $device->id, 'quality' => $quality, 'gap' => $gapDetected]);
             return response()->json(['status' => 'success']);
