@@ -35,17 +35,42 @@ class ReadingController extends Controller
                 'recorded_at'       => 'nullable|string',
             ]);
 
-            $device = Device::where('slave_id', $validated['slave_id'])
-                            ->where('type', 'power_meter')
-                            ->where('status', true)
-                            ->first();
+            // 1. Identify device from middleware authentication
+            $device = $request->get('authenticated_device');
 
-            $now = now();
+            // Fallback lookup by token if accessed without middleware merge (e.g. testing)
+            if (!$device && $request->hasHeader('X-Device-Token')) {
+                $device = Device::where('api_token', $request->header('X-Device-Token'))
+                    ->where('status', true)
+                    ->first();
+            }
 
             if (!$device) {
-                Log::warning('Telemetry Rejected: Device not found', ['slave_id' => $validated['slave_id']]);
+                Log::warning('Telemetry Rejected: Authenticated device not found or inactive', [
+                    'slave_id' => $validated['slave_id'] ?? null
+                ]);
                 return response()->json(['status' => 'error', 'message' => 'Device not found or inactive.'], 403);
             }
+
+            // 2. Validate device type matches power telemetry
+            if ($device->type !== 'power_meter') {
+                Log::warning('Telemetry Rejected: Device type mismatch for power readings', [
+                    'device_id' => $device->id,
+                    'type' => $device->type
+                ]);
+                return response()->json(['status' => 'error', 'message' => 'Device type mismatch for power readings.'], 403);
+            }
+
+            // 3. Optional diagnostic log if payload slave_id differs from device master record
+            if ((int)$device->slave_id !== (int)$validated['slave_id']) {
+                Log::notice('Telemetry Notice: Payload slave_id differs from authenticated device record', [
+                    'device_id' => $device->id,
+                    'device_slave_id' => $device->slave_id,
+                    'payload_slave_id' => $validated['slave_id'],
+                ]);
+            }
+
+            $now = now();
 
             $isOffline      = (bool) ($validated['is_offline'] ?? false);
             $meterReplaced  = (bool) ($validated['meter_replaced'] ?? false);
