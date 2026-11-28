@@ -83,8 +83,7 @@ REG_BLOCK_3 = (3083, 2)  # PF
 REG_BLOCK_4 = (3203, 4)  # Wh
 
 def get_log_ts():
-    WIB = timezone(timedelta(hours=7))
-    return datetime.now(WIB).strftime("%Y-%m-%d %H:%M:%S")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 def acquire_lock():
     if fcntl is None:
