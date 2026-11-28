@@ -349,8 +349,11 @@
                 <a href="{{ route('assets.machines') }}" class="flex items-center text-[10.5px] px-2 py-1 rounded hover:bg-sky-50 dark:hover:bg-sky-900/40 transition-colors @if($currentRouteName == 'assets.machines') text-sky-700 dark:text-sky-400 font-bold bg-sky-100/50 dark:bg-sky-900/30 @else text-slate-600 dark:text-slate-400 font-medium @endif">
                     Machines
                 </a>
-                <a href="{{ route('assets.devices') }}" class="flex items-center text-[10.5px] px-2 py-1 rounded hover:bg-sky-50 dark:hover:bg-sky-900/40 transition-colors @if($currentRouteName == 'assets.devices') text-sky-700 dark:text-sky-400 font-bold bg-sky-100/50 dark:bg-sky-900/30 @else text-slate-600 dark:text-slate-400 font-medium @endif">
-                    Power Meters
+                <a href="{{ route('assets.devices') }}" class="flex items-center text-[10.5px] px-2 py-1 rounded hover:bg-sky-50 dark:hover:bg-sky-900/40 transition-colors @if(Str::startsWith($currentRouteName, 'assets.devices')) text-sky-700 dark:text-sky-400 font-bold bg-sky-100/50 dark:bg-sky-900/30 @else text-slate-600 dark:text-slate-400 font-medium @endif">
+                    Devices Registry
+                </a>
+                <a href="{{ route('assets.infrastructure') }}" class="flex items-center text-[10.5px] px-2 py-1 rounded hover:bg-sky-50 dark:hover:bg-sky-900/40 transition-colors @if($currentRouteName == 'assets.infrastructure') text-sky-700 dark:text-sky-400 font-bold bg-sky-100/50 dark:bg-sky-900/30 @else text-slate-600 dark:text-slate-400 font-medium @endif">
+                    Infrastructure
                 </a>
                 <a href="{{ route('assets.departments') }}" class="flex items-center text-[10.5px] px-2 py-1 rounded hover:bg-sky-50 dark:hover:bg-sky-900/40 transition-colors @if($currentRouteName == 'assets.departments') text-sky-700 dark:text-sky-400 font-bold bg-sky-100/50 dark:bg-sky-900/30 @else text-slate-600 dark:text-slate-400 font-medium @endif">
                     Departments

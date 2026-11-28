@@ -51,7 +51,23 @@ Route::middleware('auth')->group(function () {
         Route::get('/departments', [\App\Http\Controllers\AssetController::class, 'departments'])->name('departments');
         Route::get('/machines', [\App\Http\Controllers\AssetController::class, 'machines'])->name('machines');
         Route::post('/machines/update', [\App\Http\Controllers\AssetController::class, 'updateMachine'])->name('machines.update');
+        
+        // Device Registry
         Route::get('/devices', [\App\Http\Controllers\AssetController::class, 'devices'])->name('devices');
+        Route::get('/devices/export/pdf', [\App\Http\Controllers\AssetController::class, 'exportPdf'])->name('devices.pdf');
+        Route::get('/devices/{id}', [\App\Http\Controllers\AssetController::class, 'deviceDetail'])->name('devices.show');
+        Route::post('/devices/update', [\App\Http\Controllers\AssetController::class, 'updateDevice'])->name('devices.update');
+        Route::post('/devices/{id}/documents', [\App\Http\Controllers\AssetController::class, 'uploadDocument'])->name('devices.documents.upload');
+        Route::get('/documents/{id}/download', [\App\Http\Controllers\AssetController::class, 'downloadDocument'])->name('documents.download');
+        Route::delete('/documents/{id}', [\App\Http\Controllers\AssetController::class, 'deleteDocument'])->name('documents.delete');
+
+        // Infrastructure (Gateways & RS485 Buses)
+        Route::get('/infrastructure', [\App\Http\Controllers\AssetController::class, 'infrastructure'])->name('infrastructure');
+        Route::post('/gateways', [\App\Http\Controllers\AssetController::class, 'storeGateway'])->name('gateways.store');
+        Route::post('/gateways/update', [\App\Http\Controllers\AssetController::class, 'updateGateway'])->name('gateways.update');
+        Route::post('/buses', [\App\Http\Controllers\AssetController::class, 'storeBus'])->name('buses.store');
+        Route::post('/buses/update', [\App\Http\Controllers\AssetController::class, 'updateBus'])->name('buses.update');
+
         Route::get('/sensors', [\App\Http\Controllers\AssetController::class, 'sensors'])->name('sensors');
     });
 

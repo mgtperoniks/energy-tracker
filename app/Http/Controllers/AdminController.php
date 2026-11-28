@@ -145,25 +145,39 @@ class AdminController extends Controller
 
     public function updateDeviceConfig(Request $request)
     {
+        $deviceId = $request->input('device_id');
+        $device = Device::findOrFail($deviceId);
+        $targetBusId = $request->has('rs485_bus_id') ? $request->input('rs485_bus_id') : $device->rs485_bus_id;
+
         $validated = $request->validate([
             'device_id' => 'required|exists:devices,id',
             'name' => 'required|string|max:255',
             'machine_id' => 'nullable|exists:machines,id',
-            'slave_id' => 'required|integer|unique:devices,slave_id,' . $request->input('device_id'),
+            'rs485_bus_id' => 'nullable|exists:rs485_buses,id',
+            'slave_id' => [
+                'required',
+                'integer',
+                new \App\Rules\UniqueSlaveIdInBus($targetBusId, (int)$deviceId),
+            ],
             'monitor_idle_consumption' => 'boolean',
         ]);
 
-        $device = Device::findOrFail($validated['device_id']);
-        $oldData = $device->only(['slave_id', 'machine_id', 'monitor_idle_consumption']);
+        $oldData = $device->only(['slave_id', 'machine_id', 'rs485_bus_id', 'monitor_idle_consumption']);
         
         $newMonitorIdle = $request->has('monitor_idle_consumption');
 
-        $device->update([
+        $updateData = [
             'name' => $validated['name'],
             'machine_id' => $validated['machine_id'],
             'slave_id' => $validated['slave_id'],
             'monitor_idle_consumption' => $newMonitorIdle,
-        ]);
+        ];
+
+        if ($request->has('rs485_bus_id')) {
+            $updateData['rs485_bus_id'] = $validated['rs485_bus_id'];
+        }
+
+        $device->update($updateData);
 
         // Audit Logging
         $changes = [];
@@ -174,6 +188,9 @@ class AdminController extends Controller
             $oldMachine = $oldData['machine_id'] ? \App\Models\Machine::find($oldData['machine_id'])?->name : 'None';
             $newMachine = $validated['machine_id'] ? \App\Models\Machine::find($validated['machine_id'])?->name : 'None';
             $changes[] = "Machine: {$oldMachine} -> {$newMachine}";
+        }
+        if (array_key_exists('rs485_bus_id', $oldData) && $request->has('rs485_bus_id') && $oldData['rs485_bus_id'] != $validated['rs485_bus_id']) {
+            $changes[] = "Bus ID: " . ($oldData['rs485_bus_id'] ?? 'None') . " -> " . ($validated['rs485_bus_id'] ?? 'None');
         }
         if ($oldData['monitor_idle_consumption'] != $newMonitorIdle) {
             $oldVal = $oldData['monitor_idle_consumption'] ? 'ON' : 'OFF';

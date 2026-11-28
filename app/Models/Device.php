@@ -16,7 +16,41 @@ class Device extends Model
         'last_seen_at' => 'datetime',
         'last_kwh_total' => 'decimal:3',
         'active_baseline_kwh' => 'decimal:3',
+        'polling_interval' => 'integer',
+        'last_verified_at' => 'datetime',
     ];
+
+    public function rs485Bus()
+    {
+        return $this->belongsTo(Rs485Bus::class, 'rs485_bus_id');
+    }
+
+    public function gateway()
+    {
+        return $this->hasOneThrough(
+            Gateway::class,
+            Rs485Bus::class,
+            'id',         // Foreign key on rs485_buses table (rs485_buses.id)
+            'id',         // Foreign key on gateways table (gateways.id)
+            'rs485_bus_id', // Local key on devices table (devices.rs485_bus_id)
+            'gateway_id'  // Local key on rs485_buses table (rs485_buses.gateway_id)
+        );
+    }
+
+    public function verifier()
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    public function configAudits()
+    {
+        return $this->hasMany(DeviceConfigAudit::class)->orderBy('created_at', 'desc');
+    }
+
+    public function documents()
+    {
+        return $this->hasMany(DeviceDocument::class);
+    }
 
     public function machine()
     {
