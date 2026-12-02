@@ -1,33 +1,43 @@
+
 """
-Thermocouple Controller Memory Monitoring Script
-Target: USR Gateway 10.88.8.16:502 | Modbus Slave ID: 1
-PyModbus Version: 3.5.4 | Method: FC03 (Read Holding Registers, Addr 0-2)
-Interval: 2s | Iterations: 10
-Outputs: thermocouple_memory_log.json & thermocouple_memory_log.csv
-STRICT READ-ONLY: Tidak menulis register apa pun.
+THERMOCOUPLE DIRECT HISTORY INVESTIGATION
+Interface : USB-to-RS485 COM7
+Protocol  : Modbus RTU
+Slave ID  : 1
+Function  : FC03 - READ ONLY
+Registers : Address 0-2
+Interval  : 1 second
+Duration  : 10 minutes
+
+IMPORTANT:
+This script does NOT read undocumented registers.
+It tests whether documented registers change during
+new measurements and K2 history navigation.
+STRICT READ-ONLY.
 """
 
 import time
 import json
 import csv
-import struct
 from datetime import datetime
-from pymodbus.client import ModbusTcpClient
-from pymodbus.exceptions import ModbusIOException, ConnectionException
-from pymodbus.pdu import ExceptionResponse
+from pymodbus.client import ModbusSerialClient
 
-# --- KONFIGURASI TARGET ---
-GATEWAY_IP = "10.88.8.16"
-GATEWAY_PORT = 502
+# ==================================================
+# CONFIGURATION
+# ==================================================
+
+PORT = "COM7"
 SLAVE_ID = 1
+
 START_ADDR = 0
 REG_COUNT = 3
-TOTAL_ITERATIONS = 10
-INTERVAL_SEC = 2.0
-TIMEOUT_SEC = 3.0
 
-JSON_FILE = "thermocouple_memory_log.json"
-CSV_FILE = "thermocouple_memory_log.csv"
+INTERVAL_SEC = 1.0
+TOTAL_ITERATIONS = 600
+TIMEOUT_SEC = 3
+
+CSV_FILE = "thermocouple_history_direct.csv"
+JSON_FILE = "thermocouple_history_direct.json"
 
 REGISTER_NAMES = {
     0: "Measurement Result Number (40001)",
@@ -35,191 +45,257 @@ REGISTER_NAMES = {
     2: "Thermocouple Gun Number (40003)"
 }
 
-def to_signed_16(val):
-    return struct.unpack('>h', struct.pack('>H', val & 0xFFFF))[0]
+
+def timestamp():
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
 
 def main():
-    print("=" * 80)
-    print("THERMOCOUPLE CONTROLLER MEMORY MONITORING (FC03)")
-    print("=" * 80)
-    print(f"Gateway         : {GATEWAY_IP}:{GATEWAY_PORT}")
-    print(f"Slave Address   : {SLAVE_ID}")
-    print(f"Target Registers: Address {START_ADDR} to {START_ADDR + REG_COUNT - 1} (Count: {REG_COUNT})")
-    print(f"Sampling        : {TOTAL_ITERATIONS} iterasi, jeda {INTERVAL_SEC} detik")
-    print(f"Safety Mode     : STRICT READ-ONLY (FC03)")
-    print("=" * 80)
 
-    # Inisialisasi TCP Client
-    client = ModbusTcpClient(GATEWAY_IP, port=GATEWAY_PORT, timeout=TIMEOUT_SEC)
-    print("\n[+] Menghubungkan socket TCP ke gateway USR...")
-    if not client.connect():
-        print("[-] GAGAL: Tidak dapat membuka socket TCP ke gateway USR.")
-        return
-
-    print("[+] Socket TCP terbuka. Memulai pengujian berkala...\n")
-
-    print("-" * 88)
-    print(f"{'No':<4} | {'Timestamp':<19} | {'Meas # (0)':<10} | {'Display (1)':<11} | {'Gun # (2)':<9} | {'Hex Addr 0-2':<18} | {'Status':<6}")
-    print("-" * 88)
-
-    session_records = []
-    csv_rows = []
-
+    records = []
     success_count = 0
     fail_count = 0
+    change_count = 0
+
+    previous_registers = None
+    start_time = datetime.now()
+
+    print("=" * 75)
+    print("THERMOCOUPLE DIRECT HISTORY INVESTIGATION")
+    print("=" * 75)
+    print(f"Interface       : USB-RS485 {PORT}")
+    print(f"Slave ID        : {SLAVE_ID}")
+    print("Serial          : 9600 / 8N1")
+    print("Function        : FC03 READ ONLY")
+    print("Registers       : Address 0, 1, 2")
+    print(f"Interval        : {INTERVAL_SEC} second")
+    print(f"Iterations      : {TOTAL_ITERATIONS}")
+    print(f"Duration        : Approximately {TOTAL_ITERATIONS / 60:.0f} minutes")
+    print("=" * 75)
+
+    print("\nINSTRUKSI:")
+    print("1. Jalankan script.")
+    print("2. Lakukan satu pengukuran thermocouple baru.")
+    print("3. Tekan K2 beberapa kali untuk melihat history.")
+    print("4. Biarkan script tetap berjalan.")
+    print("5. Setelah selesai, tekan Ctrl+C.")
+    print("\nSemua pembacaan hanya FC03 (READ ONLY).")
+    input("\nTekan ENTER untuk memulai...")
+
+    client = ModbusSerialClient(
+        method="rtu",
+        port=PORT,
+        baudrate=9600,
+        bytesize=8,
+        parity="N",
+        stopbits=1,
+        timeout=TIMEOUT_SEC
+    )
+
+    print("\nMenghubungkan COM7...")
+
+    if not client.connect():
+        print("ERROR: Tidak dapat membuka COM7.")
+        return
+
+    print("COM7 CONNECTED.")
+    print("\nMulai monitoring...\n")
+
+    fields = [
+        "iteration",
+        "timestamp",
+        "elapsed_seconds",
+        "status",
+        "measurement_number",
+        "display_value",
+        "gun_number",
+        "register_0_hex",
+        "register_1_hex",
+        "register_2_hex",
+        "register_changed",
+        "changed_registers",
+        "raw_registers",
+        "error"
+    ]
 
     try:
-        for i in range(1, TOTAL_ITERATIONS + 1):
-            ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            record = {
-                "iteration": i,
-                "timestamp": ts,
-                "connection_status": "CONNECTED",
-                "modbus_status": "UNKNOWN",
-                "raw_registers": None,
-                "registers_detail": [],
-                "error_message": None
-            }
+        with open(CSV_FILE, "w", newline="", encoding="utf-8-sig") as csvfile:
 
-            try:
-                # Baca holding registers dengan parameter slave=1 (PyModbus 3.5.4)
+            writer = csv.DictWriter(csvfile, fieldnames=fields)
+            writer.writeheader()
+            csvfile.flush()
+
+            for i in range(1, TOTAL_ITERATIONS + 1):
+
+                loop_start = time.monotonic()
+                ts = timestamp()
+
+                elapsed = round(
+                    (datetime.now() - start_time).total_seconds(), 2
+                )
+
+                row = {
+                    "iteration": i,
+                    "timestamp": ts,
+                    "elapsed_seconds": elapsed,
+                    "status": "UNKNOWN",
+                    "measurement_number": None,
+                    "display_value": None,
+                    "gun_number": None,
+                    "register_0_hex": None,
+                    "register_1_hex": None,
+                    "register_2_hex": None,
+                    "register_changed": False,
+                    "changed_registers": "",
+                    "raw_registers": "",
+                    "error": ""
+                }
+
                 try:
-                    rr = client.read_holding_registers(address=START_ADDR, count=REG_COUNT, slave=SLAVE_ID)
-                except TypeError:
-                    rr = client.read_holding_registers(address=START_ADDR, count=REG_COUNT, unit=SLAVE_ID)
+                    response = client.read_holding_registers(
+                        address=START_ADDR,
+                        count=REG_COUNT,
+                        slave=SLAVE_ID
+                    )
 
-                if isinstance(rr, ExceptionResponse):
-                    record["modbus_status"] = f"EXCEPTION_0{rr.exception_code}"
-                    record["error_message"] = f"Modbus Exception: Code {rr.exception_code}"
-                    print(f"{i:<4} | {ts:<19} | {'-':<10} | {'-':<11} | {'-':<9} | {'-':<18} | EXCEPTION")
-                    fail_count += 1
+                    if response is None or response.isError():
 
-                elif isinstance(rr, ModbusIOException):
-                    record["modbus_status"] = "TIMEOUT"
-                    record["error_message"] = f"ModbusIOException: {rr}"
-                    print(f"{i:<4} | {ts:<19} | {'-':<10} | {'-':<11} | {'-':<9} | {'-':<18} | TIMEOUT")
-                    fail_count += 1
+                        fail_count += 1
+                        row["status"] = "ERROR"
+                        row["error"] = str(response)
 
-                elif rr is None or rr.isError():
-                    record["modbus_status"] = "ERROR"
-                    record["error_message"] = str(rr)
-                    print(f"{i:<4} | {ts:<19} | {'-':<10} | {'-':<11} | {'-':<9} | {'-':<18} | ERROR")
-                    fail_count += 1
+                        print(
+                            f"[{ts}] #{i:03d} ERROR: {response}"
+                        )
 
-                elif hasattr(rr, 'registers') and rr.registers is not None:
-                    regs = rr.registers
-                    record["modbus_status"] = "OK"
-                    record["raw_registers"] = regs
+                    else:
 
-                    r0_u16 = regs[0] & 0xFFFF
-                    r1_u16 = regs[1] & 0xFFFF
-                    r2_u16 = regs[2] & 0xFFFF
+                        regs = response.registers
 
-                    hex_summary = f"0x{r0_u16:04X} 0x{r1_u16:04X} 0x{r2_u16:04X}"
+                        if len(regs) != REG_COUNT:
+                            raise ValueError(
+                                f"Expected {REG_COUNT} registers, "
+                                f"received {len(regs)}"
+                            )
 
-                    for idx, val in enumerate(regs):
-                        addr = START_ADDR + idx
-                        u16 = val & 0xFFFF
-                        s16 = to_signed_16(u16)
-                        record["registers_detail"].append({
-                            "address": addr,
-                            "name": REGISTER_NAMES.get(addr, f"Register {addr}"),
-                            "unsigned_16": u16,
-                            "signed_16": s16,
-                            "hex": f"0x{u16:04X}",
-                            "binary": f"0b{u16:016b}"
+                        regs = [int(v) for v in regs]
+
+                        r0, r1, r2 = regs
+
+                        success_count += 1
+
+                        row.update({
+                            "status": "OK",
+                            "measurement_number": r0,
+                            "display_value": r1,
+                            "gun_number": r2,
+                            "register_0_hex": f"0x{r0:04X}",
+                            "register_1_hex": f"0x{r1:04X}",
+                            "register_2_hex": f"0x{r2:04X}",
+                            "raw_registers": json.dumps(regs)
                         })
 
-                    csv_rows.append({
-                        "iteration": i,
-                        "timestamp": ts,
-                        "status": "OK",
-                        "measurement_number": r0_u16,
-                        "display_value": r1_u16,
-                        "gun_number": r2_u16,
-                        "reg0_hex": f"0x{r0_u16:04X}",
-                        "reg1_hex": f"0x{r1_u16:04X}",
-                        "reg2_hex": f"0x{r2_u16:04X}",
-                        "raw_registers": json.dumps(regs)
-                    })
+                        changed = []
 
-                    print(f"{i:<4} | {ts:<19} | {r0_u16:<10} | {r1_u16:<11} | {r2_u16:<9} | {hex_summary:<18} | OK")
-                    success_count += 1
-                else:
-                    record["modbus_status"] = "NO_REGISTERS"
-                    record["error_message"] = "Response has no registers attribute"
-                    print(f"{i:<4} | {ts:<19} | {'-':<10} | {'-':<11} | {'-':<9} | {'-':<18} | NO_DATA")
+                        if previous_registers is not None:
+                            for idx in range(REG_COUNT):
+                                if regs[idx] != previous_registers[idx]:
+                                    changed.append(
+                                        f"4000{idx + 1}: "
+                                        f"{previous_registers[idx]}"
+                                        f" -> {regs[idx]}"
+                                    )
+
+                        if changed:
+                            change_count += 1
+                            row["register_changed"] = True
+                            row["changed_registers"] = " | ".join(changed)
+
+                            print("\n" + "!" * 65)
+                            print(f"REGISTER CHANGE DETECTED - #{i}")
+                            for item in changed:
+                                print(item)
+                            print("!" * 65 + "\n")
+
+                        previous_registers = regs.copy()
+
+                        print(
+                            f"[{ts}] #{i:03d} "
+                            f"REG=[{r0}, {r1}, {r2}] "
+                            f"{'CHANGED' if changed else 'OK'}"
+                        )
+
+                except Exception as exc:
+
                     fail_count += 1
+                    row["status"] = "EXCEPTION"
+                    row["error"] = str(exc)
 
-            except Exception as read_err:
-                record["modbus_status"] = "EXCEPTION"
-                record["error_message"] = str(read_err)
-                print(f"{i:<4} | {ts:<19} | {'-':<10} | {'-':<11} | {'-':<9} | {'-':<18} | FAIL")
-                fail_count += 1
+                    print(
+                        f"[{ts}] #{i:03d} EXCEPTION: {exc}"
+                    )
 
-            session_records.append(record)
+                records.append(row)
 
-            # Jeda antar iterasi (kecuali iterasi terakhir)
-            if i < TOTAL_ITERATIONS:
-                time.sleep(INTERVAL_SEC)
+                writer.writerow(row)
+                csvfile.flush()
+
+                remaining = INTERVAL_SEC - (
+                    time.monotonic() - loop_start
+                )
+
+                if i < TOTAL_ITERATIONS and remaining > 0:
+                    time.sleep(remaining)
+
+    except KeyboardInterrupt:
+        print("\n\nMonitoring dihentikan oleh pengguna.")
 
     finally:
         client.close()
-        print("-" * 88)
-        print("[+] Socket TCP ke USR ditutup dengan aman.")
+        print("COM7 ditutup.")
 
-    print("\n" + "=" * 80)
-    print("RINGKASAN EKSPERIMEN")
-    print("=" * 80)
-    print(f"Total Iterasi         : {TOTAL_ITERATIONS}")
-    print(f"Pembacaan Sukses (OK) : {success_count}")
-    print(f"Pembacaan Gagal/Error : {fail_count}")
+        metadata = {
+            "interface": "USB-RS485",
+            "port": PORT,
+            "slave_id": SLAVE_ID,
+            "function_code": 3,
+            "start_address": START_ADDR,
+            "register_count": REG_COUNT,
+            "interval_seconds": INTERVAL_SEC,
+            "start_time": start_time.isoformat(),
+            "end_time": datetime.now().isoformat(),
+            "total_iterations": len(records),
+            "successful_reads": success_count,
+            "failed_reads": fail_count,
+            "register_change_events": change_count,
+            "read_only": True,
+            "records": records
+        }
 
-    # Simpan ke JSON
-    metadata = {
-        "gateway_ip": GATEWAY_IP,
-        "gateway_port": GATEWAY_PORT,
-        "slave_id": SLAVE_ID,
-        "function_code": 3,
-        "start_address": START_ADDR,
-        "count": REG_COUNT,
-        "interval_seconds": INTERVAL_SEC,
-        "total_iterations": TOTAL_ITERATIONS,
-        "successful_reads": success_count,
-        "failed_reads": fail_count,
-        "records": session_records
-    }
-    try:
-        with open(JSON_FILE, 'w') as jf:
+        with open(JSON_FILE, "w", encoding="utf-8") as jf:
             json.dump(metadata, jf, indent=2)
-        print(f"[+] Output JSON berhasil disimpan : {JSON_FILE}")
-    except Exception as je:
-        print(f"[-] Gagal menyimpan JSON: {je}")
 
-    # Simpan ke CSV
-    try:
-        if csv_rows:
-            fields = [
-                "iteration", "timestamp", "status",
-                "measurement_number", "display_value", "gun_number",
-                "reg0_hex", "reg1_hex", "reg2_hex", "raw_registers"
-            ]
-            with open(CSV_FILE, 'w', newline='') as cf:
-                writer = csv.DictWriter(cf, fieldnames=fields)
-                writer.writeheader()
-                writer.writerows(csv_rows)
-            print(f"[+] Output CSV berhasil disimpan  : {CSV_FILE}")
-        else:
-            print("[-] Tidak ada baris sukses untuk ditulis ke CSV.")
-    except Exception as ce:
-        print(f"[-] Gagal menyimpan CSV: {ce}")
+        print("\n" + "=" * 75)
+        print("MONITORING SUMMARY")
+        print("=" * 75)
+        print(f"Total reads       : {len(records)}")
+        print(f"Successful reads  : {success_count}")
+        print(f"Failed reads      : {fail_count}")
+        print(f"Change events     : {change_count}")
+        print(f"CSV output        : {CSV_FILE}")
+        print(f"JSON output       : {JSON_FILE}")
+        print("=" * 75)
 
-    print("=" * 80)
-    print("[!] CATATAN INTERPRETASI HASIL:")
-    print("    - Jika nilai Address 0-2 konstan (misal: 2, 9999, 9999), controller sedang menyajikan snapshot memori terakhir.")
-    print("    - Nilai 9999 TIDAK boleh diinterpretasikan sebagai temperatur aktual.")
-    print("    - Pembacaan ini murni READ-ONLY dan tidak mengubah data apa pun pada controller.")
-    print("=" * 80)
+        print("\nRegister definitions:")
+        for addr, name in REGISTER_NAMES.items():
+            print(f"Address {addr}: {name}")
+
+        print("\nIMPORTANT:")
+        print("Register changes do not automatically prove")
+        print("that historical records are being transferred.")
+        print("Only documented registers 40001-40003 were read.")
+        print("No Modbus write command was executed.")
+
 
 if __name__ == "__main__":
     main()
