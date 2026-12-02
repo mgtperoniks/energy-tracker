@@ -1,0 +1,394 @@
+{
+  "gateway_ip": "10.88.8.16",
+  "gateway_port": 502,
+  "slave_id": 1,
+  "function_code": 3,
+  "start_address": 0,
+  "count": 3,
+  "interval_seconds": 2.0,
+  "total_iterations": 10,
+  "successful_reads": 10,
+  "failed_reads": 0,
+  "records": [
+    {
+      "iteration": 1,
+      "timestamp": "2026-11-28 17:05:47",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 2,
+      "timestamp": "2026-11-28 17:05:50",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 3,
+      "timestamp": "2026-11-28 17:05:52",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 4,
+      "timestamp": "2026-11-28 17:05:55",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 5,
+      "timestamp": "2026-11-28 17:05:57",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 6,
+      "timestamp": "2026-11-28 17:05:59",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 7,
+      "timestamp": "2026-11-28 17:06:02",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 8,
+      "timestamp": "2026-11-28 17:06:04",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 9,
+      "timestamp": "2026-11-28 17:06:07",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    },
+    {
+      "iteration": 10,
+      "timestamp": "2026-11-28 17:06:09",
+      "connection_status": "CONNECTED",
+      "modbus_status": "OK",
+      "raw_registers": [
+        2,
+        9999,
+        9999
+      ],
+      "registers_detail": [
+        {
+          "address": 0,
+          "name": "Measurement Result Number (40001)",
+          "unsigned_16": 2,
+          "signed_16": 2,
+          "hex": "0x0002",
+          "binary": "0b0000000000000010"
+        },
+        {
+          "address": 1,
+          "name": "Display Value (40002)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        },
+        {
+          "address": 2,
+          "name": "Thermocouple Gun Number (40003)",
+          "unsigned_16": 9999,
+          "signed_16": 9999,
+          "hex": "0x270F",
+          "binary": "0b0010011100001111"
+        }
+      ],
+      "error_message": null
+    }
+  ]
+}

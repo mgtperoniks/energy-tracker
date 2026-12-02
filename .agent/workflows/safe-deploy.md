@@ -57,8 +57,8 @@ cd /srv/docker/apps/energy-tracker
 sudo git pull origin main
 
 # Build & Restart (tambahkan --no-cache jika perlu)
-sudo docker compose build --no-cache
-sudo docker compose up -d
+docker compose build --no-cache
+docker compose up -d
 
 # Hubungkan kembali symlink storage
 sudo docker compose exec app php artisan storage:link

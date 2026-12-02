@@ -1,0 +1,84 @@
+[
+  {
+    "step": "TAHAP 1",
+    "start_address": 0,
+    "count": 3,
+    "raw_registers": [
+      52,
+      9999,
+      0
+    ],
+    "details": [
+      {
+        "address": 0,
+        "unsigned_16": 52,
+        "signed_16": 52,
+        "hex": "0x0034",
+        "binary": "0b0000000000110100"
+      },
+      {
+        "address": 1,
+        "unsigned_16": 9999,
+        "signed_16": 9999,
+        "hex": "0x270F",
+        "binary": "0b0010011100001111"
+      },
+      {
+        "address": 2,
+        "unsigned_16": 0,
+        "signed_16": 0,
+        "hex": "0x0000",
+        "binary": "0b0000000000000000"
+      }
+    ]
+  },
+  {
+    "step": "TAHAP 2",
+    "start_address": 0,
+    "count": 5,
+    "raw_registers": [
+      52,
+      9999,
+      0,
+      0,
+      0
+    ],
+    "details": [
+      {
+        "address": 0,
+        "unsigned_16": 52,
+        "signed_16": 52,
+        "hex": "0x0034",
+        "binary": "0b0000000000110100"
+      },
+      {
+        "address": 1,
+        "unsigned_16": 9999,
+        "signed_16": 9999,
+        "hex": "0x270F",
+        "binary": "0b0010011100001111"
+      },
+      {
+        "address": 2,
+        "unsigned_16": 0,
+        "signed_16": 0,
+        "hex": "0x0000",
+        "binary": "0b0000000000000000"
+      },
+      {
+        "address": 3,
+        "unsigned_16": 0,
+        "signed_16": 0,
+        "hex": "0x0000",
+        "binary": "0b0000000000000000"
+      },
+      {
+        "address": 4,
+        "unsigned_16": 0,
+        "signed_16": 0,
+        "hex": "0x0000",
+        "binary": "0b0000000000000000"
+      }
+    ]
+  }
+]
