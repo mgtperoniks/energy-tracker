@@ -28,6 +28,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Thermocouple poller ingestion token (POST /api/thermocouple/readings)
+    'thermocouple' => [
+        'api_token' => env('THERMOCOUPLE_API_TOKEN'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

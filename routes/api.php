@@ -36,3 +36,7 @@ Route::prefix('reports')->group(function () {
 Route::post('/readings', [App\Http\Controllers\Api\ReadingController::class, 'store'])
     ->middleware(['device.auth']);
 
+// Thermocouple Measurement Report (MVP) — token checked inside controller
+Route::post('/thermocouple/readings', [App\Http\Controllers\Api\ThermocoupleReadingController::class, 'store'])
+    ->name('api.thermocouple.readings.store');
+

@@ -44,6 +44,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/historian/production-results', [\App\Http\Controllers\ProductionHistorianController::class, 'storeProductionResult'])->name('historian.store_production');
         Route::get('/historian/export', [\App\Http\Controllers\ProductionHistorianController::class, 'exportExcel'])->name('historian.export');
         Route::get('/historian/pdf', [\App\Http\Controllers\ProductionHistorianController::class, 'exportPdf'])->name('historian.pdf');
+        Route::get('/thermocouple', [\App\Http\Controllers\ThermocoupleReportController::class, 'index'])->name('thermocouple');
+        Route::get('/thermocouple/export', [\App\Http\Controllers\ThermocoupleReportController::class, 'exportExcel'])->name('thermocouple.export');
+        Route::get('/thermocouple/pdf', [\App\Http\Controllers\ThermocoupleReportController::class, 'exportPdf'])->name('thermocouple.pdf');
     });
 
     // 4. ASSETS
