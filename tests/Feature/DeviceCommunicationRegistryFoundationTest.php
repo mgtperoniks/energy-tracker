@@ -29,13 +29,6 @@ class DeviceCommunicationRegistryFoundationTest extends TestCase
 
     protected function setUp(): void
     {
-        putenv('DB_CONNECTION=mysql');
-        $_ENV['DB_CONNECTION'] = 'mysql';
-        putenv('DB_DATABASE=energy_tracker');
-        $_ENV['DB_DATABASE'] = 'energy_tracker';
-        putenv('DB_URL=');
-        $_ENV['DB_URL'] = '';
-
         parent::setUp();
 
         // 1. Setup Gateways with unique IP for test

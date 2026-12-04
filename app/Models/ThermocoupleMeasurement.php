@@ -25,6 +25,9 @@ class ThermocoupleMeasurement extends Model
         'measurement_number',
         'temperature_raw',
         'gun_number',
+        'pour_number',
+        'furnace_number',
+        'shift_number',
         'measured_at',
     ];
 
@@ -32,6 +35,9 @@ class ThermocoupleMeasurement extends Model
         'measurement_number' => 'integer',
         'temperature_raw'    => 'integer',
         'gun_number'         => 'integer',
+        'pour_number'        => 'integer',
+        'furnace_number'     => 'integer',
+        'shift_number'       => 'integer',
         'measured_at'        => 'datetime',
     ];
 }

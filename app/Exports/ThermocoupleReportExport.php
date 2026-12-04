@@ -26,7 +26,7 @@ class ThermocoupleReportExport implements FromCollection, WithHeadings, WithMapp
 
     public function headings(): array
     {
-        return ['No', 'Date', 'Time', 'Temperature (°C)', 'Gun Number', 'Measurement No.'];
+        return ['No', 'Date', 'Time', 'Temperature (°C)', 'Gun Number', 'Measurement No.', 'No Tuang', 'No Dapur', 'Shift'];
     }
 
     public function map($row): array
@@ -40,6 +40,9 @@ class ThermocoupleReportExport implements FromCollection, WithHeadings, WithMapp
             (int) $row->temperature_raw,
             $row->gun_number !== null ? (int) $row->gun_number : '-',
             (int) $row->measurement_number,
+            $row->pour_number !== null ? 'Tuang ' . $row->pour_number : '—',
+            $row->furnace_number !== null ? 'Dapur ' . $row->furnace_number : '—',
+            $row->shift_number !== null ? 'Shift ' . $row->shift_number : '—',
         ];
     }
 

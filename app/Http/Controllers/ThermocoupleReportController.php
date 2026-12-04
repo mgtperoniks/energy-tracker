@@ -53,6 +53,23 @@ class ThermocoupleReportController extends Controller
         ));
     }
 
+    public function update(Request $request, ThermocoupleMeasurement $measurement)
+    {
+        $validated = $request->validate([
+            'pour_number'    => 'nullable|integer|between:1,30',
+            'furnace_number' => 'nullable|integer|between:1,6',
+            'shift_number'   => 'nullable|integer|between:1,3',
+        ]);
+
+        $measurement->update([
+            'pour_number'    => $validated['pour_number'] ?? null,
+            'furnace_number' => $validated['furnace_number'] ?? null,
+            'shift_number'   => $validated['shift_number'] ?? null,
+        ]);
+
+        return redirect()->back()->with('success', 'Informasi penuangan berhasil diperbarui.');
+    }
+
     public function exportExcel(Request $request)
     {
         [$startDate, $endDate] = $this->resolveFilters($request);

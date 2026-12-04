@@ -1,14 +1,15 @@
 
 """
-THERMOCOUPLE COLLECTOR v0.1
-Direct USB-RS485 Monitoring
+THERMOCOUPLE COLLECTOR v0.2
+USR Ethernet-to-RS485 Gateway
+Modbus TCP Monitoring
 
-Interface : COM7
-Protocol  : Modbus RTU
-Slave ID  : 1
-Function  : FC03 READ ONLY
-Registers : 0, 1, 2
-Interval  : 10 seconds
+Gateway  : 10.88.8.16:502
+Protocol : Modbus TCP
+Slave ID : 1
+Function : FC03 READ ONLY
+Registers: 0, 1, 2
+Interval : 1 second
 
 Outputs:
 - thermocouple_events.csv
@@ -16,6 +17,7 @@ Outputs:
 - thermocouple_state.json
 
 STRICT READ-ONLY.
+No Modbus write commands.
 """
 
 import csv
@@ -25,27 +27,30 @@ import logging
 import os
 
 from datetime import datetime
-from pymodbus.client import ModbusSerialClient
+from pymodbus.client import ModbusTcpClient
+
 
 # ==================================================
 # CONFIGURATION
 # ==================================================
 
-PORT = "COM7"
+GATEWAY_IP = "10.88.8.16"
+GATEWAY_PORT = 502
+
 SLAVE_ID = 1
 
-BAUDRATE = 9600
 TIMEOUT = 3
 
 START_ADDRESS = 0
 REGISTER_COUNT = 3
 
-POLL_INTERVAL = 10
+POLL_INTERVAL = 20.0
 RECONNECT_INTERVAL = 5
 
 CSV_FILE = "thermocouple_events.csv"
 LOG_FILE = "thermocouple_collector.log"
 STATE_FILE = "thermocouple_state.json"
+
 
 # ==================================================
 # LOGGING
@@ -59,6 +64,7 @@ logging.basicConfig(
         logging.StreamHandler()
     ]
 )
+
 
 # ==================================================
 # STATE MANAGEMENT
@@ -113,14 +119,19 @@ CSV_FIELDS = [
 def initialize_csv():
 
     if not os.path.exists(CSV_FILE):
+
         with open(
-            CSV_FILE, "w",
-            newline="", encoding="utf-8-sig"
+            CSV_FILE,
+            "w",
+            newline="",
+            encoding="utf-8-sig"
         ) as f:
 
             writer = csv.DictWriter(
-                f, fieldnames=CSV_FIELDS
+                f,
+                fieldnames=CSV_FIELDS
             )
+
             writer.writeheader()
 
 
@@ -143,13 +154,17 @@ def save_event(registers, previous, event_type):
     }
 
     with open(
-        CSV_FILE, "a",
-        newline="", encoding="utf-8-sig"
+        CSV_FILE,
+        "a",
+        newline="",
+        encoding="utf-8-sig"
     ) as f:
 
         writer = csv.DictWriter(
-            f, fieldnames=CSV_FIELDS
+            f,
+            fieldnames=CSV_FIELDS
         )
+
         writer.writerow(row)
 
     logging.info(
@@ -160,18 +175,14 @@ def save_event(registers, previous, event_type):
 
 
 # ==================================================
-# MODBUS CLIENT
+# MODBUS TCP CLIENT
 # ==================================================
 
 def create_client():
 
-    return ModbusSerialClient(
-        method="rtu",
-        port=PORT,
-        baudrate=BAUDRATE,
-        bytesize=8,
-        parity="N",
-        stopbits=1,
+    return ModbusTcpClient(
+        host=GATEWAY_IP,
+        port=GATEWAY_PORT,
         timeout=TIMEOUT
     )
 
@@ -185,10 +196,14 @@ def read_registers(client):
     )
 
     if response is None or response.isError():
-        raise RuntimeError(f"Modbus error: {response}")
+        raise RuntimeError(
+            f"Modbus error: {response}"
+        )
 
     if len(response.registers) != REGISTER_COUNT:
-        raise RuntimeError("Invalid register count")
+        raise RuntimeError(
+            "Invalid register count"
+        )
 
     return [int(x) for x in response.registers]
 
@@ -204,18 +219,23 @@ def main():
     previous = load_state()
 
     logging.info("=" * 60)
-    logging.info("THERMOCOUPLE COLLECTOR v0.1 STARTED")
-    logging.info(f"Port: {PORT}")
+    logging.info("THERMOCOUPLE COLLECTOR v0.2 STARTED")
+    logging.info(f"Gateway: {GATEWAY_IP}:{GATEWAY_PORT}")
     logging.info(f"Slave ID: {SLAVE_ID}")
     logging.info(f"Polling: {POLL_INTERVAL} seconds")
+    logging.info("Protocol: MODBUS TCP")
+    logging.info("Function: FC03 READ ONLY")
     logging.info("Mode: STRICT READ-ONLY")
     logging.info("=" * 60)
 
     if previous:
+
         logging.info(
             f"Previous state loaded: {previous}"
         )
+
     else:
+
         logging.info(
             "No previous state. Waiting for baseline."
         )
@@ -236,15 +256,19 @@ def main():
                     client = create_client()
 
                     logging.info(
-                        f"Connecting to {PORT}..."
+                        f"Connecting to gateway "
+                        f"{GATEWAY_IP}:{GATEWAY_PORT}..."
                     )
 
                     if not client.connect():
+
                         raise ConnectionError(
-                            "Unable to connect COM port"
+                            "Unable to connect to gateway"
                         )
 
-                    logging.info("COM connected.")
+                    logging.info(
+                        "Gateway TCP connected."
+                    )
 
                 registers = read_registers(client)
 
@@ -267,6 +291,7 @@ def main():
                 if previous is None:
 
                     save_state(registers)
+
                     previous = {
                         "measurement_number": r0,
                         "display_value": r1,
@@ -305,8 +330,11 @@ def main():
                         ):
 
                             if r0 != old_number:
+
                                 event_type = "NEW_MEASUREMENT"
+
                             else:
+
                                 event_type = "VALUE_CHANGED"
 
                             save_event(
@@ -335,11 +363,13 @@ def main():
                 )
 
                 if client:
+
                     client.close()
                     client = None
 
                 logging.info(
-                    f"Retrying in {RECONNECT_INTERVAL} seconds..."
+                    f"Retrying in "
+                    f"{RECONNECT_INTERVAL} seconds..."
                 )
 
                 time.sleep(RECONNECT_INTERVAL)

@@ -29,6 +29,13 @@
             </div>
         </div>
 
+        @if(session('success'))
+            <div class="mb-6 p-4 bg-secondary-container text-on-secondary-container rounded-lg border border-secondary/20 flex items-center gap-3 shadow-sm">
+                <span class="material-symbols-outlined text-xl text-secondary">check_circle</span>
+                <p class="text-xs font-bold">{{ session('success') }}</p>
+            </div>
+        @endif
+
         @if($errors->has('date_range'))
             <div class="mb-6 p-4 bg-error-container text-on-error-container rounded-lg border border-error/20 flex items-center gap-4 shadow-sm">
                 <span class="material-symbols-outlined text-2xl text-error">error</span>
@@ -111,6 +118,10 @@
                             <th class="px-6 py-4">Time</th>
                             <th class="px-6 py-4 text-right">Temperature (°C)</th>
                             <th class="px-6 py-4 text-right">Gun Info</th>
+                            <th class="px-6 py-4">No Tuang</th>
+                            <th class="px-6 py-4">No Dapur</th>
+                            <th class="px-6 py-4">Shift</th>
+                            <th class="px-6 py-4 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-surface-container-low">
@@ -123,10 +134,32 @@
                                 <td class="px-6 py-3 text-right font-mono text-xs text-on-surface-variant">
                                     {{ $row->gun_number !== null ? 'Gun #' . $row->gun_number : '-' }}
                                 </td>
+                                <td class="px-6 py-3 text-xs font-medium text-on-surface">
+                                    {{ $row->pour_number !== null ? 'Tuang ' . $row->pour_number : '—' }}
+                                </td>
+                                <td class="px-6 py-3 text-xs font-medium text-on-surface">
+                                    {{ $row->furnace_number !== null ? 'Dapur ' . $row->furnace_number : '—' }}
+                                </td>
+                                <td class="px-6 py-3 text-xs font-medium text-on-surface">
+                                    {{ $row->shift_number !== null ? 'Shift ' . $row->shift_number : '—' }}
+                                </td>
+                                <td class="px-6 py-3 text-right">
+                                    <button type="button"
+                                        data-id="{{ $row->id }}"
+                                        data-time="{{ $row->measured_at->format('d M Y H:i:s') }}"
+                                        data-temp="{{ $row->temperature_raw }}"
+                                        data-pour-number="{{ $row->pour_number ?? '' }}"
+                                        data-furnace-number="{{ $row->furnace_number ?? '' }}"
+                                        data-shift-number="{{ $row->shift_number ?? '' }}"
+                                        onclick="openThermocoupleEditModal(this)"
+                                        class="px-3 py-1 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary rounded text-xs font-bold transition-colors">
+                                        Edit
+                                    </button>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-12 text-center text-outline italic">
+                                <td colspan="9" class="px-6 py-12 text-center text-outline italic">
                                     Belum ada data pengukuran thermocouple pada rentang tanggal ini.
                                 </td>
                             </tr>
@@ -143,10 +176,115 @@
     </div>
 </main>
 
+<!-- Edit Pouring Metadata Modal -->
+<div id="thermocoupleEditModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+    <div class="bg-surface-container-lowest w-full max-w-md rounded-xl shadow-2xl border border-surface-container-low overflow-hidden">
+        <div class="px-6 py-4 border-b border-surface-container-low bg-surface-container-low/40 flex justify-between items-center">
+            <h3 class="text-sm font-bold text-on-surface uppercase tracking-wider">Edit Informasi Penuangan</h3>
+            <button type="button" onclick="closeThermocoupleEditModal()" class="text-outline hover:text-on-surface">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <form id="thermocouple-edit-form" method="POST" action="" class="p-6 space-y-4">
+            @csrf
+            @method('PATCH')
+
+            <div class="p-3 bg-surface-container-low rounded-lg text-xs flex justify-between items-center">
+                <div>
+                    <span class="text-outline block text-[10px] uppercase font-bold">Waktu Pengukuran</span>
+                    <span id="tc-edit-time" class="font-mono font-bold text-on-surface"></span>
+                </div>
+                <div class="text-right">
+                    <span class="text-outline block text-[10px] uppercase font-bold">Suhu</span>
+                    <span id="tc-edit-temp" class="font-mono font-bold text-primary"></span>
+                </div>
+            </div>
+
+            <div>
+                <label for="tc-edit-pour" class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">No Tuang</label>
+                <select id="tc-edit-pour" name="pour_number" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2.5 text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+                    <option value="">— Kosongkan —</option>
+                    @for($i = 1; $i <= 30; $i++)
+                        <option value="{{ $i }}">Tuang {{ $i }}</option>
+                    @endfor
+                </select>
+            </div>
+
+            <div>
+                <label for="tc-edit-furnace" class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">No Dapur</label>
+                <select id="tc-edit-furnace" name="furnace_number" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2.5 text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+                    <option value="">— Kosongkan —</option>
+                    @for($i = 1; $i <= 6; $i++)
+                        <option value="{{ $i }}">Dapur {{ $i }}</option>
+                    @endfor
+                </select>
+            </div>
+
+            <div>
+                <label for="tc-edit-shift" class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">Shift</label>
+                <select id="tc-edit-shift" name="shift_number" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2.5 text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
+                    <option value="">— Kosongkan —</option>
+                    @for($i = 1; $i <= 3; $i++)
+                        <option value="{{ $i }}">Shift {{ $i }}</option>
+                    @endfor
+                </select>
+            </div>
+
+            <div class="pt-3 flex items-center justify-between gap-2 border-t border-surface-container-low">
+                <button type="button" onclick="clearThermocoupleEditFields()" class="px-3 py-2 text-xs font-bold text-error hover:bg-error/10 rounded-md transition-colors">
+                    Kosongkan Semua
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeThermocoupleEditModal()" class="px-4 py-2 text-xs font-bold text-outline hover:bg-surface-container-high rounded-md transition-colors">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 bg-primary text-on-primary text-xs font-bold rounded-md hover:bg-primary/90 transition-colors">
+                        Simpan
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 @if($chartPoints->isNotEmpty())
 <script src="{{ asset('assets/js/chart.js') }}"></script>
 @endif
 <script>
+    const tcUpdateUrlTemplate = @json(route('analytics.thermocouple.update', ['measurement' => '__ID__']));
+
+    function openThermocoupleEditModal(btn) {
+        const data = btn.dataset;
+        const modal = document.getElementById('thermocoupleEditModal');
+        const form = document.getElementById('thermocouple-edit-form');
+        form.action = tcUpdateUrlTemplate.replace('__ID__', data.id);
+
+        document.getElementById('tc-edit-time').textContent = data.time;
+        document.getElementById('tc-edit-temp').textContent = data.temp + ' °C';
+        document.getElementById('tc-edit-pour').value = data.pourNumber || '';
+        document.getElementById('tc-edit-furnace').value = data.furnaceNumber || '';
+        document.getElementById('tc-edit-shift').value = data.shiftNumber || '';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeThermocoupleEditModal() {
+        const modal = document.getElementById('thermocoupleEditModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    function clearThermocoupleEditFields() {
+        document.getElementById('tc-edit-pour').value = '';
+        document.getElementById('tc-edit-furnace').value = '';
+        document.getElementById('tc-edit-shift').value = '';
+    }
+
+    document.getElementById('thermocoupleEditModal')?.addEventListener('click', function (e) {
+        if (e.target === this) closeThermocoupleEditModal();
+    });
     document.addEventListener('DOMContentLoaded', function () {
         const form = document.getElementById('thermocouple-filter-form');
         if (form) {

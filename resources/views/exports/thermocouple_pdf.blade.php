@@ -63,11 +63,14 @@
     <table class="data-table">
         <thead>
             <tr>
-                <th style="width: 40px">No</th>
+                <th style="width: 35px">No</th>
                 <th>Date</th>
                 <th>Time</th>
                 <th class="text-right">Temperature (°C)</th>
                 <th class="text-right">Gun Info</th>
+                <th>No Tuang</th>
+                <th>No Dapur</th>
+                <th>Shift</th>
             </tr>
         </thead>
         <tbody>
@@ -78,10 +81,13 @@
                     <td>{{ $row->measured_at->format('H:i:s') }}</td>
                     <td class="text-right font-bold">{{ $row->temperature_raw }}</td>
                     <td class="text-right">{{ $row->gun_number !== null ? 'Gun #' . $row->gun_number : '-' }}</td>
+                    <td>{{ $row->pour_number !== null ? 'Tuang ' . $row->pour_number : '—' }}</td>
+                    <td>{{ $row->furnace_number !== null ? 'Dapur ' . $row->furnace_number : '—' }}</td>
+                    <td>{{ $row->shift_number !== null ? 'Shift ' . $row->shift_number : '—' }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5" class="text-center">No records found.</td>
+                    <td colspan="8" class="text-center">No records found.</td>
                 </tr>
             @endforelse
         </tbody>
