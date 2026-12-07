@@ -71,6 +71,7 @@
                 <th>No Tuang</th>
                 <th>No Dapur</th>
                 <th>Shift</th>
+                <th>Keterangan</th>
             </tr>
         </thead>
         <tbody>
@@ -84,10 +85,11 @@
                     <td>{{ $row->pour_number !== null ? 'Tuang ' . $row->pour_number : '—' }}</td>
                     <td>{{ $row->furnace_number !== null ? 'Dapur ' . $row->furnace_number : '—' }}</td>
                     <td>{{ $row->shift_number !== null ? 'Shift ' . $row->shift_number : '—' }}</td>
+                    <td>{{ $row->description ?: '—' }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="8" class="text-center">No records found.</td>
+                    <td colspan="9" class="text-center">No records found.</td>
                 </tr>
             @endforelse
         </tbody>

@@ -28,6 +28,7 @@ class ThermocoupleMeasurement extends Model
         'pour_number',
         'furnace_number',
         'shift_number',
+        'description',
         'measured_at',
     ];
 

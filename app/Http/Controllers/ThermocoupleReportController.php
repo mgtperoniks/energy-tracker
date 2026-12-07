@@ -13,7 +13,6 @@ class ThermocoupleReportController extends Controller
 {
     private const MAX_RANGE_DAYS   = 45;   // consistent with other Analytics reports
     private const PDF_ROW_LIMIT    = 3000; // ~45 days x 60 measurements/day
-    private const CHART_POINT_CAP  = 500;  // keep browser chart lightweight
 
     public function index(Request $request)
     {
@@ -37,11 +36,9 @@ class ThermocoupleReportController extends Controller
             ->paginate(50)
             ->withQueryString();
 
-        $chartPoints = (clone $baseQuery)
-            ->orderBy('measured_at')
-            ->orderBy('id')
-            ->limit(self::CHART_POINT_CAP)
-            ->get(['measured_at', 'temperature_raw', 'gun_number'])
+        $chartPoints = $reports->getCollection()
+            ->reverse()
+            ->values()
             ->map(fn ($row) => [
                 'time' => $row->measured_at->format('d M H:i:s'),
                 'temp' => (int) $row->temperature_raw,
@@ -59,12 +56,14 @@ class ThermocoupleReportController extends Controller
             'pour_number'    => 'nullable|integer|between:1,30',
             'furnace_number' => 'nullable|integer|between:1,6',
             'shift_number'   => 'nullable|integer|between:1,3',
+            'description'    => 'nullable|string|max:2000',
         ]);
 
         $measurement->update([
             'pour_number'    => $validated['pour_number'] ?? null,
             'furnace_number' => $validated['furnace_number'] ?? null,
             'shift_number'   => $validated['shift_number'] ?? null,
+            'description'    => $validated['description'] ?? null,
         ]);
 
         return redirect()->back()->with('success', 'Informasi penuangan berhasil diperbarui.');

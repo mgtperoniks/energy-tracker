@@ -64,8 +64,8 @@ docker compose up -d
 sudo docker compose exec app php artisan storage:link
 
 # Clear semua cache dan re-cache
-sudo docker compose exec app php artisan optimize:clear
-sudo docker compose exec app php artisan optimize
+docker compose exec app php artisan optimize:clear
+docker compose exec app php artisan optimize
 
 # HANYA jika ada migration baru (BUKAN migrate:fresh!)
 sudo docker compose exec app php artisan migrate --force

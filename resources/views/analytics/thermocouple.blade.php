@@ -121,6 +121,7 @@
                             <th class="px-6 py-4">No Tuang</th>
                             <th class="px-6 py-4">No Dapur</th>
                             <th class="px-6 py-4">Shift</th>
+                            <th class="px-6 py-4">Keterangan</th>
                             <th class="px-6 py-4 text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -143,6 +144,9 @@
                                 <td class="px-6 py-3 text-xs font-medium text-on-surface">
                                     {{ $row->shift_number !== null ? 'Shift ' . $row->shift_number : '—' }}
                                 </td>
+                                <td class="px-6 py-3 text-xs text-on-surface-variant max-w-xs break-words">
+                                    {{ $row->description ?: '—' }}
+                                </td>
                                 <td class="px-6 py-3 text-right">
                                     <button type="button"
                                         data-id="{{ $row->id }}"
@@ -151,6 +155,7 @@
                                         data-pour-number="{{ $row->pour_number ?? '' }}"
                                         data-furnace-number="{{ $row->furnace_number ?? '' }}"
                                         data-shift-number="{{ $row->shift_number ?? '' }}"
+                                        data-description="{{ $row->description ?? '' }}"
                                         onclick="openThermocoupleEditModal(this)"
                                         class="px-3 py-1 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary rounded text-xs font-bold transition-colors">
                                         Edit
@@ -159,7 +164,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="px-6 py-12 text-center text-outline italic">
+                                <td colspan="10" class="px-6 py-12 text-center text-outline italic">
                                     Belum ada data pengukuran thermocouple pada rentang tanggal ini.
                                 </td>
                             </tr>
@@ -231,6 +236,11 @@
                 </select>
             </div>
 
+            <div>
+                <label for="tc-edit-description" class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">Keterangan</label>
+                <textarea id="tc-edit-description" name="description" rows="3" maxlength="2000" placeholder="Catatan tambahan (opsional)..." class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2.5 text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none"></textarea>
+            </div>
+
             <div class="pt-3 flex items-center justify-between gap-2 border-t border-surface-container-low">
                 <button type="button" onclick="clearThermocoupleEditFields()" class="px-3 py-2 text-xs font-bold text-error hover:bg-error/10 rounded-md transition-colors">
                     Kosongkan Semua
@@ -265,6 +275,7 @@
         document.getElementById('tc-edit-pour').value = data.pourNumber || '';
         document.getElementById('tc-edit-furnace').value = data.furnaceNumber || '';
         document.getElementById('tc-edit-shift').value = data.shiftNumber || '';
+        document.getElementById('tc-edit-description').value = data.description || '';
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -280,6 +291,7 @@
         document.getElementById('tc-edit-pour').value = '';
         document.getElementById('tc-edit-furnace').value = '';
         document.getElementById('tc-edit-shift').value = '';
+        document.getElementById('tc-edit-description').value = '';
     }
 
     document.getElementById('thermocoupleEditModal')?.addEventListener('click', function (e) {
