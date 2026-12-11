@@ -2,67 +2,73 @@
 
 @section('content')
 <main class="md:ml-64 pt-16 pb-20 md:pb-8 min-h-screen bg-surface">
-    <div class="p-6 md:p-8 max-w-7xl mx-auto">
+    <div class="p-4 md:p-6 max-w-7xl mx-auto">
 
-        <!-- HEADER -->
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
+        <!-- COMPACT HEADER WITH EXPORT BUTTONS -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
             <div>
-                <h1 class="text-3xl font-extrabold tracking-tight text-on-surface">MFO Flowmeter Monitoring</h1>
-                <p class="text-on-surface-variant text-sm mt-1">Monitoring data mentah register Modbus FC03 (Slave ID 1 — Gateway 10.88.8.17:502).</p>
+                <h1 class="text-2xl font-extrabold tracking-tight text-on-surface">MFO Flowmeter Monitoring</h1>
+                <p class="text-on-surface-variant text-xs mt-0.5">Slave ID 1 • Gateway 10.88.8.17:502 • Modbus FC03</p>
+            </div>
+            <div class="flex items-center gap-2">
+                @if($history->isNotEmpty())
+                    <a href="{{ route('monitoring.flowmeter.export.excel', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue]) }}" class="px-3 py-1.5 bg-secondary text-on-secondary font-bold rounded-md hover:bg-secondary/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
+                        <span class="material-symbols-outlined text-sm">download</span> Export Excel
+                    </a>
+                    <a href="{{ route('monitoring.flowmeter.export.pdf', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue]) }}" target="_blank" class="px-3 py-1.5 bg-error text-on-error font-bold rounded-md hover:bg-error/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
+                        <span class="material-symbols-outlined text-sm">picture_as_pdf</span> Export PDF
+                    </a>
+                @else
+                    <button type="button" disabled class="px-3 py-1.5 bg-surface-container-high text-outline font-bold rounded-md cursor-not-allowed flex items-center gap-1.5 text-xs opacity-50">
+                        <span class="material-symbols-outlined text-sm">download</span> Export Excel
+                    </button>
+                    <button type="button" disabled class="px-3 py-1.5 bg-surface-container-high text-outline font-bold rounded-md cursor-not-allowed flex items-center gap-1.5 text-xs opacity-50">
+                        <span class="material-symbols-outlined text-sm">picture_as_pdf</span> Export PDF
+                    </button>
+                @endif
             </div>
         </div>
 
-        <!-- OVERVIEW CARDS -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <div class="bg-surface-container-lowest p-4 rounded-lg border border-surface-container-low shadow-sm">
-                <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Latest Communication Status</div>
-                <div class="mt-2 flex items-center gap-2">
+        <!-- COMPACT SUMMARY CARDS -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div class="bg-surface-container-lowest p-3 rounded-lg border border-surface-container-low shadow-sm">
+                <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Status & Last Read</div>
+                <div class="mt-1 flex items-center gap-2">
                     @if($latest && $latest->communication_status === 'OK')
-                        <span class="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-black uppercase">OK</span>
+                        <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container text-[10px] font-black uppercase">OK</span>
                     @elseif($latest)
-                        <span class="px-2.5 py-1 rounded-full bg-error-container text-on-error-container text-xs font-black uppercase">{{ $latest->communication_status }}</span>
+                        <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[10px] font-black uppercase">{{ $latest->communication_status }}</span>
                     @else
-                        <span class="px-2.5 py-1 rounded-full bg-surface-container-high text-outline text-xs font-black uppercase">NO DATA</span>
+                        <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-outline text-[10px] font-black uppercase">NO DATA</span>
                     @endif
-                </div>
-                <div class="text-[11px] font-mono text-on-surface-variant mt-2">
-                    Last: {{ $latest ? $latest->recorded_at->format('d M Y H:i:s') : '-' }}
+                    <span class="text-[11px] font-mono text-on-surface-variant">{{ $latest ? $latest->recorded_at->format('d M H:i') : '-' }}</span>
                 </div>
             </div>
 
-            <div class="bg-surface-container-lowest p-4 rounded-lg border border-surface-container-low shadow-sm">
-                <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Latest Dosing Count</div>
-                <div class="text-2xl font-black text-primary mono-value mt-1">
+            <div class="bg-surface-container-lowest p-3 rounded-lg border border-surface-container-low shadow-sm">
+                <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Dosing Count (40025)</div>
+                <div class="text-xl font-black text-primary mono-value mt-0.5">
                     {{ $latest && $latest->dosing_count !== null ? number_format($latest->dosing_count) : 'NULL' }}
                 </div>
-                <div class="text-[11px] text-on-surface-variant mt-1">Register 40025 (Offset 24)</div>
             </div>
 
-            <div class="bg-surface-container-lowest p-4 rounded-lg border border-surface-container-low shadow-sm">
-                <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Latest Raw Totalizer (40001–40004)</div>
-                <div class="text-sm font-bold text-on-surface mono-value mt-2 break-all">
-                    @if($latest && is_array($latest->raw_registers_totalizer))
-                        [{{ implode(', ', $latest->raw_registers_totalizer) }}]
-                    @else
-                        <span class="text-outline italic">NULL</span>
-                    @endif
+            <div class="bg-surface-container-lowest p-3 rounded-lg border border-surface-container-low shadow-sm">
+                <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Cumulative Totalizer</div>
+                <div class="text-base font-black text-primary mono-value mt-0.5">
+                    {{ $latest && $latest->decoded_totalizer_m3 !== null ? number_format($latest->decoded_totalizer_m3, 4) . ' m³' : '—' }}
+                    <span class="text-xs font-bold text-on-surface ml-1">({{ $latest && $latest->decoded_totalizer_liters !== null ? number_format($latest->decoded_totalizer_liters, 2) . ' L' : '—' }})</span>
                 </div>
-                <div class="text-[11px] text-on-surface-variant mt-1">Undecoded Raw Registers</div>
+                <div class="text-[10px] text-on-surface-variant font-mono">{{ $latest?->decoder_version ?? '—' }}</div>
             </div>
 
-            <div class="bg-surface-container-lowest p-4 rounded-lg border border-surface-container-low shadow-sm">
-                <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Reading Summary</div>
-                <div class="flex items-baseline gap-4 mt-1">
-                    <div>
-                        <span class="text-2xl font-black text-secondary mono-value">{{ number_format($successCount) }}</span>
-                        <span class="text-[10px] font-bold text-outline uppercase ml-1">OK</span>
-                    </div>
-                    <div>
-                        <span class="text-2xl font-black text-error mono-value">{{ number_format($failedCount) }}</span>
-                        <span class="text-[10px] font-bold text-outline uppercase ml-1">Failed</span>
-                    </div>
+            <div class="bg-surface-container-lowest p-3 rounded-lg border border-surface-container-low shadow-sm">
+                <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Consumption (Today / Month)</div>
+                <div class="text-xs font-black text-on-surface mono-value mt-0.5">
+                    Today: {{ $todayConsumption['status'] === 'VALID' ? number_format($todayConsumption['liters'], 2) . ' L' : '—' }}
                 </div>
-                <div class="text-[11px] text-on-surface-variant mt-1">Total: {{ number_format($successCount + $failedCount) }} records</div>
+                <div class="text-xs font-black text-secondary mono-value">
+                    Month: {{ $monthlyConsumption['status'] === 'VALID' ? number_format($monthlyConsumption['liters'], 2) . ' L' : '—' }}
+                </div>
             </div>
         </div>
 
@@ -76,32 +82,25 @@
             </div>
         @endif
 
-        <!-- FILTER BAR -->
-        <div class="bg-surface-container-lowest p-6 rounded-lg shadow-sm border border-surface-container-low mb-6">
-            <form method="GET" action="{{ route('monitoring.flowmeter') }}" class="flex flex-col md:flex-row gap-4 items-end">
-                <div class="w-full md:w-56">
-                    <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">Period</label>
-                    <select name="period" id="fm-period" onchange="toggleCustomDates()" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none">
-                        <option value="today" {{ $period === 'today' ? 'selected' : '' }}>Today</option>
-                        <option value="last_7_days" {{ $period === 'last_7_days' ? 'selected' : '' }}>Last 7 Days</option>
-                        <option value="last_30_days" {{ $period === 'last_30_days' ? 'selected' : '' }}>Last 30 Days</option>
-                        <option value="custom" {{ $period === 'custom' ? 'selected' : '' }}>Custom Date Range</option>
-                    </select>
+        <!-- COMPACT FILTER BAR -->
+        <div class="bg-surface-container-lowest p-3 rounded-lg shadow-sm border border-surface-container-low mb-4">
+            @if(!empty($dateError))
+                <div class="mb-3 p-2.5 bg-error-container/60 text-on-error-container rounded-md border border-error/20 text-xs font-semibold">
+                    {{ $dateError }}
                 </div>
-
-                <div id="fm-custom-dates" class="flex-1 w-full {{ $period === 'custom' ? 'flex' : 'hidden' }} items-center gap-2">
-                    <div class="flex-1">
-                        <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">From</label>
-                        <input type="date" name="from" value="{{ $from }}" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
-                    </div>
-                    <div class="flex-1">
-                        <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">To</label>
-                        <input type="date" name="to" value="{{ $to }}" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
-                    </div>
+            @endif
+            <form method="GET" action="{{ route('monitoring.flowmeter') }}" class="flex flex-col md:flex-row gap-3 items-end">
+                <input type="hidden" name="period" value="custom">
+                <div class="flex-1 w-full">
+                    <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">Start Date</label>
+                    <input type="date" name="start_date" value="{{ $startDateValue }}" required class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
                 </div>
-
-                <button type="submit" class="w-full md:w-auto px-6 py-2 bg-primary text-on-primary font-bold rounded-md hover:bg-primary/90 transition-colors h-[38px] flex items-center justify-center gap-2">
-                    <span class="material-symbols-outlined text-sm">filter_alt</span> Apply Filter
+                <div class="flex-1 w-full">
+                    <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">End Date</label>
+                    <input type="date" name="end_date" value="{{ $endDateValue }}" required class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
+                </div>
+                <button type="submit" class="w-full md:w-auto px-5 py-2 bg-primary text-on-primary font-bold rounded-md hover:bg-primary/90 transition-colors h-[38px] flex items-center justify-center gap-2 text-xs">
+                    <span class="material-symbols-outlined text-sm">filter_alt</span> Generate Report
                 </button>
             </form>
         </div>
@@ -118,6 +117,8 @@
                             <th class="px-6 py-4 text-right">Register 40002</th>
                             <th class="px-6 py-4 text-right">Register 40003</th>
                             <th class="px-6 py-4 text-right">Register 40004</th>
+                            <th class="px-6 py-4 text-right">Totalizer (m³)</th>
+                            <th class="px-6 py-4 text-right">Totalizer (L)</th>
                             <th class="px-6 py-4 text-right">Dosing Count</th>
                             <th class="px-6 py-4 text-right">Detail</th>
                         </tr>
@@ -149,6 +150,12 @@
                                 <td class="px-6 py-3 text-right font-mono text-xs {{ $regs !== null ? 'text-on-surface font-bold' : 'text-outline italic' }}">
                                     {{ $regs !== null && isset($regs[3]) ? $regs[3] : 'NULL' }}
                                 </td>
+                                <td class="px-6 py-3 text-right font-mono text-xs {{ $row->decoded_totalizer_m3 !== null ? 'text-primary font-bold' : 'text-outline italic' }}">
+                                    {{ $row->decoded_totalizer_m3 !== null ? number_format($row->decoded_totalizer_m3, 4) : '—' }}
+                                </td>
+                                <td class="px-6 py-3 text-right font-mono text-xs {{ $row->decoded_totalizer_liters !== null ? 'text-on-surface font-bold' : 'text-outline italic' }}">
+                                    {{ $row->decoded_totalizer_liters !== null ? number_format($row->decoded_totalizer_liters, 2) : '—' }}
+                                </td>
                                 <td class="px-6 py-3 text-right font-mono text-xs {{ $row->dosing_count !== null ? 'text-primary font-bold' : 'text-outline italic' }}">
                                     {{ $row->dosing_count !== null ? $row->dosing_count : 'NULL' }}
                                 </td>
@@ -168,7 +175,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="px-6 py-12 text-center text-outline italic">
+                                <td colspan="10" class="px-6 py-12 text-center text-outline italic">
                                     Belum ada data pembacaan flowmeter pada rentang waktu ini.
                                 </td>
                             </tr>

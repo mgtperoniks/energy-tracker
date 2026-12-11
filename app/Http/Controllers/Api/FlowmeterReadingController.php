@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\FlowmeterReading;
+use App\Services\FlowmeterTotalizerDecoder;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -18,7 +19,9 @@ use Illuminate\Support\Facades\Validator;
  */
 class FlowmeterReadingController extends Controller
 {
-    public function store(Request $request)
+    public const DECODER_VERSION = 'MFO-F32-CDAB-v1';
+
+    public function store(Request $request, FlowmeterTotalizerDecoder $decoder)
     {
         $expected = (string) config('services.flowmeter.api_token', '');
         if ($expected === '') {
@@ -67,13 +70,29 @@ class FlowmeterReadingController extends Controller
             ], 200);
         }
 
+        $decodedM3 = null;
+        $decodedLiters = null;
+        $decoderVersion = null;
+
+        if (isset($data['raw_registers_totalizer']) && is_array($data['raw_registers_totalizer'])) {
+            $decoded = $decoder->decode(array_map('intval', $data['raw_registers_totalizer']));
+            if ($decoded['valid']) {
+                $decodedM3 = round($decoded['m3'], 6);
+                $decodedLiters = round($decoded['liters'], 4);
+                $decoderVersion = self::DECODER_VERSION;
+            }
+        }
+
         try {
             $row = FlowmeterReading::create([
-                'recorded_at'             => $recordedAt,
-                'raw_registers_totalizer' => $data['raw_registers_totalizer'] ?? null,
-                'dosing_count'            => $data['dosing_count'] ?? null,
-                'communication_status'    => $data['communication_status'],
-                'error_message'           => $data['error_message'] ?? null,
+                'recorded_at'              => $recordedAt,
+                'raw_registers_totalizer'  => $data['raw_registers_totalizer'] ?? null,
+                'decoded_totalizer_m3'     => $decodedM3,
+                'decoded_totalizer_liters' => $decodedLiters,
+                'decoder_version'          => $decoderVersion,
+                'dosing_count'             => $data['dosing_count'] ?? null,
+                'communication_status'     => $data['communication_status'],
+                'error_message'            => $data['error_message'] ?? null,
             ]);
         } catch (QueryException $e) {
             if (str_contains(strtolower($e->getMessage()), 'unique') || ($e->errorInfo[1] ?? null) == 1062) {
