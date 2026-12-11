@@ -24,8 +24,21 @@ except ImportError:
 
 from pymodbus.client import ModbusTcpClient
 from pymodbus.exceptions import ModbusIOException
-from pymodbus.framer.socket_framer import ModbusSocketFramer
 from pymodbus.pdu import ExceptionResponse
+
+
+def get_modbus_socket_framer():
+    """Return socket framer compatible with both PyModbus 3.5.x and 3.13.x."""
+    try:
+        from pymodbus.framer.socket_framer import ModbusSocketFramer
+        return ModbusSocketFramer
+    except ImportError:
+        pass
+    try:
+        from pymodbus.framer import FramerType
+        return FramerType.SOCKET
+    except (ImportError, AttributeError):
+        return None
 
 # ============================================================
 # CONFIGURATION
@@ -115,12 +128,20 @@ def read_fc03(client: ModbusTcpClient, address: int, count: int) -> list[int]:
 
 def poll_once(host: str, port: int) -> dict:
     recorded_at = now_wib_iso()
-    client = ModbusTcpClient(
-        host=host,
-        port=port,
-        timeout=MODBUS_TIMEOUT,
-        framer=ModbusSocketFramer,
-    )
+    framer_cls = get_modbus_socket_framer()
+    if framer_cls is not None:
+        client = ModbusTcpClient(
+            host=host,
+            port=port,
+            timeout=MODBUS_TIMEOUT,
+            framer=framer_cls,
+        )
+    else:
+        client = ModbusTcpClient(
+            host=host,
+            port=port,
+            timeout=MODBUS_TIMEOUT,
+        )
 
     try:
         if not client.connect():
