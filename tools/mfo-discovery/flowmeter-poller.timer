@@ -1,0 +1,10 @@
+[Unit]
+Description=Run MFO Flowmeter Poller every 30 minutes (:02 and :32)
+
+[Timer]
+OnCalendar=*:02,32:00
+Persistent=false
+Unit=flowmeter-poller.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=MFO Flowmeter Modbus TCP Poller (Single-Run)
+After=network.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/srv/docker/apps/energy-tracker
+EnvironmentFile=/srv/docker/apps/energy-tracker/.env
+ExecStart=/usr/bin/python3 /srv/docker/apps/energy-tracker/tools/mfo-discovery/flowmeter_poller.py
+StandardOutput=append:/var/log/flowmeter-poller.log
+StandardError=append:/var/log/flowmeter-poller.log

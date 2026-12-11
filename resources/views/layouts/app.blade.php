@@ -301,6 +301,10 @@
             <span class="material-symbols-outlined text-[20px] shrink-0">thermostat</span>
             <span class="sidebar-text">Environmental</span>
         </a>
+        <a data-tooltip="MFO Flowmeter" class="sidebar-link-item flex items-center gap-2 px-3.5 py-1.5 rounded-md text-[13px] leading-tight transition-all @if($currentRouteName == 'monitoring.flowmeter') text-sky-700 dark:text-sky-400 font-bold bg-sky-50 dark:bg-sky-900/20 @else text-slate-600 dark:text-slate-400 font-medium hover:bg-slate-100 dark:hover:bg-slate-800 @endif" href="{{ route('monitoring.flowmeter') }}">
+            <span class="material-symbols-outlined text-[20px] shrink-0">water_drop</span>
+            <span class="sidebar-text">MFO Flowmeter</span>
+        </a>
         <a data-tooltip="System Health" class="sidebar-link-item flex items-center gap-2 px-3.5 py-1.5 rounded-md text-[13px] leading-tight transition-all @if($currentRouteName == 'monitoring.health') text-sky-700 dark:text-sky-400 font-bold bg-sky-50 dark:bg-sky-900/20 @else text-slate-600 dark:text-slate-400 font-medium hover:bg-slate-100 dark:hover:bg-slate-800 @endif" href="{{ route('monitoring.health') }}">
             <span class="material-symbols-outlined text-[20px] shrink-0">monitor_heart</span>
             <span class="sidebar-text">System Health</span>

@@ -40,3 +40,7 @@ Route::post('/readings', [App\Http\Controllers\Api\ReadingController::class, 'st
 Route::post('/thermocouple/readings', [App\Http\Controllers\Api\ThermocoupleReadingController::class, 'store'])
     ->name('api.thermocouple.readings.store');
 
+// MFO Flowmeter Ingestion (Phase 1) — token checked inside controller
+Route::post('/flowmeter/readings', [App\Http\Controllers\Api\FlowmeterReadingController::class, 'store'])
+    ->name('api.flowmeter.readings.store');
+

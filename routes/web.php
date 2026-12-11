@@ -22,6 +22,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/environmental', [\App\Http\Controllers\EnvironmentalController::class, 'index'])->name('environmental');
         Route::get('/environmental/export/excel', [\App\Http\Controllers\EnvironmentalController::class, 'exportExcel'])->name('environmental.export.excel');
         Route::get('/environmental/export/pdf', [\App\Http\Controllers\EnvironmentalController::class, 'exportPdf'])->name('environmental.export.pdf');
+        Route::get('/flowmeter', [\App\Http\Controllers\FlowmeterController::class, 'index'])->name('flowmeter');
         Route::get('/system-health', [\App\Http\Controllers\SystemHealthController::class, 'index'])->name('health');
     });
 
