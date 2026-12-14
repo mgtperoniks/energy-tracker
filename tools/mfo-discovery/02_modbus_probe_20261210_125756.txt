@@ -1,0 +1,14 @@
+============================================================
+MFO FLOWMETER — READ-ONLY MODBUS PROBE (STEP 02)
+============================================================
+Timestamp : 2026-12-10 12:57:56
+Mode      : PROBE
+Target    : 10.88.8.17:502 | Timeout: 3.0s
+Modbus    : Slave=1 | FC03 | Addr=24 | Count=1 | Framer=socket
+
+[1] TCP CONNECTIVITY CHECK
+Result : TCP_CONNECTION_SUCCESSFUL (TCP connection successful, RTT=21.6 ms)
+
+[2] READ-ONLY MODBUS PROBE
+Result : MODBUS_RESPONSE_SUCCESSFUL -> Modbus response successful | Registers: [2]
+

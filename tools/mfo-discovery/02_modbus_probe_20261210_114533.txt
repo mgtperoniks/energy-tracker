@@ -1,0 +1,11 @@
+============================================================
+MFO FLOWMETER — READ-ONLY MODBUS PROBE (STEP 02)
+============================================================
+Timestamp : 2026-12-10 11:45:33
+Mode      : CONNECTIVITY
+Target    : 10.88.8.17:502 | Framer: socket | Timeout: 3.0s
+Slave ID  : 1 (PyModbus 3.5.4 param: slave=1)
+
+[1] TCP CONNECTIVITY CHECK
+Status : SUCCESS (TCP socket berhasil terhubung, RTT=24.23 ms)
+

@@ -11,11 +11,14 @@
                 <p class="text-on-surface-variant text-xs mt-0.5">Slave ID 1 • Gateway 10.88.8.17:502 • Modbus FC03</p>
             </div>
             <div class="flex items-center gap-2">
-                @if($history->isNotEmpty())
-                    <a href="{{ route('monitoring.flowmeter.export.excel', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue]) }}" class="px-3 py-1.5 bg-secondary text-on-secondary font-bold rounded-md hover:bg-secondary/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
+                @php
+                    $hasExportData = $reportFormat === 'daily_summary' ? !empty($dailySummary) : ($history && $history->isNotEmpty());
+                @endphp
+                @if($hasExportData)
+                    <a href="{{ route('monitoring.flowmeter.export.excel', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue, 'report_format' => $reportFormat]) }}" class="px-3 py-1.5 bg-secondary text-on-secondary font-bold rounded-md hover:bg-secondary/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
                         <span class="material-symbols-outlined text-sm">download</span> Export Excel
                     </a>
-                    <a href="{{ route('monitoring.flowmeter.export.pdf', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue]) }}" target="_blank" class="px-3 py-1.5 bg-error text-on-error font-bold rounded-md hover:bg-error/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
+                    <a href="{{ route('monitoring.flowmeter.export.pdf', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue, 'report_format' => $reportFormat]) }}" target="_blank" class="px-3 py-1.5 bg-error text-on-error font-bold rounded-md hover:bg-error/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
                         <span class="material-symbols-outlined text-sm">picture_as_pdf</span> Export PDF
                     </a>
                 @else
@@ -72,16 +75,6 @@
             </div>
         </div>
 
-        @if($latestError)
-            <div class="mb-6 p-4 bg-error-container/60 text-on-error-container rounded-lg border border-error/20 flex items-start gap-3 shadow-sm">
-                <span class="material-symbols-outlined text-xl text-error mt-0.5">warning</span>
-                <div class="text-xs">
-                    <div class="font-black uppercase tracking-wider">Latest Communication Error ({{ $latestError->recorded_at->format('d M Y H:i:s') }})</div>
-                    <p class="mt-0.5 font-mono">{{ $latestError->communication_status }}: {{ $latestError->error_message ?: 'No error details.' }}</p>
-                </div>
-            </div>
-        @endif
-
         <!-- COMPACT FILTER BAR -->
         <div class="bg-surface-container-lowest p-3 rounded-lg shadow-sm border border-surface-container-low mb-4">
             @if(!empty($dateError))
@@ -99,6 +92,13 @@
                     <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">End Date</label>
                     <input type="date" name="end_date" value="{{ $endDateValue }}" required class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
                 </div>
+                <div class="w-full md:w-52">
+                    <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">Report Format</label>
+                    <select name="report_format" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
+                        <option value="detail" {{ $reportFormat === 'detail' ? 'selected' : '' }}>Detail</option>
+                        <option value="daily_summary" {{ $reportFormat === 'daily_summary' ? 'selected' : '' }}>Non-Detail (Daily Summary)</option>
+                    </select>
+                </div>
                 <button type="submit" class="w-full md:w-auto px-5 py-2 bg-primary text-on-primary font-bold rounded-md hover:bg-primary/90 transition-colors h-[38px] flex items-center justify-center gap-2 text-xs">
                     <span class="material-symbols-outlined text-sm">filter_alt</span> Generate Report
                 </button>
@@ -108,18 +108,55 @@
         <!-- READING HISTORY TABLE -->
         <div class="bg-surface-container-lowest rounded-lg shadow-sm overflow-hidden border border-surface-container-low">
             <div class="overflow-x-auto">
+                @if($reportFormat === 'daily_summary')
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="bg-surface-container-low text-[10px] font-black text-on-surface-variant uppercase tracking-widest border-b border-outline-variant/30">
+                                <th class="px-6 py-4">Date (WIB)</th>
+                                <th class="px-6 py-4">Status</th>
+                                <th class="px-6 py-4 text-right">Closing Totalizer (L)</th>
+                                <th class="px-6 py-4 text-right">Daily Consumption (L)</th>
+                                <th class="px-6 py-4">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-surface-container-low">
+                            @forelse($dailySummary as $day)
+                                <tr class="hover:bg-surface-container-low/50 transition-colors">
+                                    <td class="px-6 py-3 font-mono text-xs text-on-surface">{{ $day['date_label'] }}</td>
+                                    <td class="px-6 py-3">
+                                        @if($day['status'] === 'OK')
+                                            <span class="px-2 py-0.5 bg-secondary/10 text-secondary rounded text-[10px] font-black uppercase">OK</span>
+                                        @elseif($day['status'] === 'RESET_OR_ROLLOVER_DETECTED')
+                                            <span class="px-2 py-0.5 bg-error/10 text-error rounded text-[10px] font-black uppercase">RESET_OR_ROLLOVER_DETECTED</span>
+                                        @else
+                                            <span class="px-2 py-0.5 bg-surface-container-high text-outline rounded text-[10px] font-black uppercase">{{ $day['status'] }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-6 py-3 text-right font-mono text-xs {{ $day['closing_totalizer_liters'] !== null ? 'text-on-surface font-bold' : 'text-outline italic' }}">
+                                        {{ $day['closing_totalizer_liters'] !== null ? number_format($day['closing_totalizer_liters'], 2) : '—' }}
+                                    </td>
+                                    <td class="px-6 py-3 text-right font-mono text-xs {{ $day['daily_consumption_liters'] !== null ? 'text-primary font-bold' : 'text-outline italic' }}">
+                                        {{ $day['daily_consumption_liters'] !== null ? number_format($day['daily_consumption_liters'], 2) : '—' }}
+                                    </td>
+                                    <td class="px-6 py-3 text-xs text-outline">{{ $day['keterangan'] ?? '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="px-6 py-12 text-center text-outline italic">
+                                        Tidak ada data pada rentang tanggal ini.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                @else
                 <table class="w-full text-left text-sm">
                     <thead>
                         <tr class="bg-surface-container-low text-[10px] font-black text-on-surface-variant uppercase tracking-widest border-b border-outline-variant/30">
                             <th class="px-6 py-4">Timestamp (WIB)</th>
                             <th class="px-6 py-4">Status</th>
-                            <th class="px-6 py-4 text-right">Register 40001</th>
-                            <th class="px-6 py-4 text-right">Register 40002</th>
-                            <th class="px-6 py-4 text-right">Register 40003</th>
-                            <th class="px-6 py-4 text-right">Register 40004</th>
-                            <th class="px-6 py-4 text-right">Totalizer (m³)</th>
                             <th class="px-6 py-4 text-right">Totalizer (L)</th>
-                            <th class="px-6 py-4 text-right">Dosing Count</th>
+                            <th class="px-6 py-4">Keterangan</th>
                             <th class="px-6 py-4 text-right">Detail</th>
                         </tr>
                     </thead>
@@ -138,27 +175,10 @@
                                         <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[10px] font-black uppercase">{{ $row->communication_status }}</span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-3 text-right font-mono text-xs {{ $regs !== null ? 'text-on-surface font-bold' : 'text-outline italic' }}">
-                                    {{ $regs !== null && isset($regs[0]) ? $regs[0] : 'NULL' }}
-                                </td>
-                                <td class="px-6 py-3 text-right font-mono text-xs {{ $regs !== null ? 'text-on-surface font-bold' : 'text-outline italic' }}">
-                                    {{ $regs !== null && isset($regs[1]) ? $regs[1] : 'NULL' }}
-                                </td>
-                                <td class="px-6 py-3 text-right font-mono text-xs {{ $regs !== null ? 'text-on-surface font-bold' : 'text-outline italic' }}">
-                                    {{ $regs !== null && isset($regs[2]) ? $regs[2] : 'NULL' }}
-                                </td>
-                                <td class="px-6 py-3 text-right font-mono text-xs {{ $regs !== null ? 'text-on-surface font-bold' : 'text-outline italic' }}">
-                                    {{ $regs !== null && isset($regs[3]) ? $regs[3] : 'NULL' }}
-                                </td>
-                                <td class="px-6 py-3 text-right font-mono text-xs {{ $row->decoded_totalizer_m3 !== null ? 'text-primary font-bold' : 'text-outline italic' }}">
-                                    {{ $row->decoded_totalizer_m3 !== null ? number_format($row->decoded_totalizer_m3, 4) : '—' }}
-                                </td>
                                 <td class="px-6 py-3 text-right font-mono text-xs {{ $row->decoded_totalizer_liters !== null ? 'text-on-surface font-bold' : 'text-outline italic' }}">
                                     {{ $row->decoded_totalizer_liters !== null ? number_format($row->decoded_totalizer_liters, 2) : '—' }}
                                 </td>
-                                <td class="px-6 py-3 text-right font-mono text-xs {{ $row->dosing_count !== null ? 'text-primary font-bold' : 'text-outline italic' }}">
-                                    {{ $row->dosing_count !== null ? $row->dosing_count : 'NULL' }}
-                                </td>
+                                <td class="px-6 py-3 text-xs text-outline">—</td>
                                 <td class="px-6 py-3 text-right">
                                     <button type="button"
                                         data-timestamp="{{ $row->recorded_at->format('d M Y H:i:s') }}"
@@ -175,15 +195,16 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="px-6 py-12 text-center text-outline italic">
+                                <td colspan="5" class="px-6 py-12 text-center text-outline italic">
                                     Belum ada data pembacaan flowmeter pada rentang waktu ini.
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
+                @endif
             </div>
-            @if($history->hasPages())
+            @if($reportFormat === 'detail' && $history && $history->hasPages())
                 <div class="px-6 py-4 border-t border-surface-container-low">
                     {{ $history->links() }}
                 </div>

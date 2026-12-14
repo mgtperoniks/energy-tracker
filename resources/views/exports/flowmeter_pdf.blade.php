@@ -30,48 +30,66 @@
     <table class="info-table">
         <tr>
             <td class="label">Period:</td>
-            <td>{{ $startDate->format('d M Y H:i') }} - {{ $endDate->format('d M Y H:i') }} WIB</td>
+            <td>{{ $startDate->format('d M Y H:i') }} - {{ $endDate->format('d M Y H:i') }} WIB ({{ ($reportFormat ?? 'detail') === 'daily_summary' ? 'Non-Detail / Daily Summary' : 'Detail' }})</td>
             <td class="label" style="text-align: right">Generated At:</td>
             <td style="text-align: right">{{ now()->timezone(config('app.timezone'))->format('d M Y H:i') }}</td>
         </tr>
     </table>
 
     <table class="data-table">
-        <thead>
-            <tr>
-                <th style="width: 28px">No</th>
-                <th>Timestamp (WIB)</th>
-                <th>Status</th>
-                <th class="text-right">Totalizer (m³)</th>
-                <th class="text-right">Totalizer (L)</th>
-                <th class="text-right">Dosing</th>
-                <th class="text-right">40001</th>
-                <th class="text-right">40002</th>
-                <th class="text-right">40003</th>
-                <th class="text-right">40004</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($reports as $row)
-                @php $regs = is_array($row->raw_registers_totalizer) ? $row->raw_registers_totalizer : null; @endphp
+        @if(($reportFormat ?? 'detail') === 'daily_summary')
+            <thead>
                 <tr>
-                    <td>{{ $loop->iteration }}</td>
-                    <td>{{ $row->recorded_at->format('d M Y H:i:s') }}</td>
-                    <td>{{ $row->communication_status }}</td>
-                    <td class="text-right font-bold">{{ $row->decoded_totalizer_m3 !== null ? number_format($row->decoded_totalizer_m3, 4) : '—' }}</td>
-                    <td class="text-right font-bold">{{ $row->decoded_totalizer_liters !== null ? number_format($row->decoded_totalizer_liters, 2) : '—' }}</td>
-                    <td class="text-right">{{ $row->dosing_count !== null ? $row->dosing_count : 'NULL' }}</td>
-                    <td class="text-right">{{ $regs[0] ?? 'NULL' }}</td>
-                    <td class="text-right">{{ $regs[1] ?? 'NULL' }}</td>
-                    <td class="text-right">{{ $regs[2] ?? 'NULL' }}</td>
-                    <td class="text-right">{{ $regs[3] ?? 'NULL' }}</td>
+                    <th style="width: 28px">No</th>
+                    <th>Date (WIB)</th>
+                    <th>Status</th>
+                    <th class="text-right">Closing Totalizer (L)</th>
+                    <th class="text-right">Daily Consumption (L)</th>
+                    <th>Keterangan</th>
                 </tr>
-            @empty
+            </thead>
+            <tbody>
+                @forelse($reports as $row)
+                    <tr>
+                        <td>{{ $loop->iteration }}</td>
+                        <td>{{ $row['date_label'] }}</td>
+                        <td>{{ $row['status'] }}</td>
+                        <td class="text-right font-bold">{{ $row['closing_totalizer_liters'] !== null ? number_format($row['closing_totalizer_liters'], 2) : '—' }}</td>
+                        <td class="text-right font-bold">{{ $row['daily_consumption_liters'] !== null ? number_format($row['daily_consumption_liters'], 2) : '—' }}</td>
+                        <td>{{ $row['keterangan'] ?? '—' }}</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="text-center">No records found.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        @else
+            <thead>
                 <tr>
-                    <td colspan="10" class="text-center">No records found.</td>
+                    <th style="width: 28px">No</th>
+                    <th>Timestamp (WIB)</th>
+                    <th>Status</th>
+                    <th class="text-right">Totalizer (L)</th>
+                    <th>Keterangan</th>
                 </tr>
-            @endforelse
-        </tbody>
+            </thead>
+            <tbody>
+                @forelse($reports as $row)
+                    <tr>
+                        <td>{{ $loop->iteration }}</td>
+                        <td>{{ $row->recorded_at->format('d M Y H:i:s') }}</td>
+                        <td>{{ $row->communication_status }}</td>
+                        <td class="text-right font-bold">{{ $row->decoded_totalizer_liters !== null ? number_format($row->decoded_totalizer_liters, 2) : '—' }}</td>
+                        <td>—</td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center">No records found.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        @endif
     </table>
 
     <div class="footer">Peroni Karya Sentra — MFO Flowmeter Monitoring</div>

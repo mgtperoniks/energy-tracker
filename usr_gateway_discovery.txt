@@ -1,0 +1,18 @@
+============================================================
+USR TCP GATEWAY DISCOVERY REPORT
+============================================================
+IP Address         : 10.88.8.17
+Waktu Pemeriksaan  : 2026-12-10 11:35:26
+Status Konektivitas: AKTIF (ICMP Ping & TCP merespons)
+
+Daftar Port Terbuka:
+  - Port 80 : OPEN (16.27 ms)
+  - Port 502 : OPEN (7.46 ms)
+
+Daftar Port Tertutup:
+  23, 26, 443, 503, 4001, 4002, 4196, 5000, 5001, 8000, 8080, 8899, 9000, 20108, 20109, 20110, 20111
+
+Catatan Penting:
+  Port terbuka belum tentu merupakan port komunikasi serial gateway atau Modbus.
+  Verifikasi konfigurasi Work Mode (TCP Server) dan Local Port pada Web UI USR.
+============================================================

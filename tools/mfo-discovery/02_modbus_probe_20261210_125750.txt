@@ -1,0 +1,10 @@
+============================================================
+MFO FLOWMETER — READ-ONLY MODBUS PROBE (STEP 02)
+============================================================
+Timestamp : 2026-12-10 12:57:50
+Mode      : CONNECTIVITY
+Target    : 10.88.8.17:502 | Timeout: 3.0s
+
+[1] TCP CONNECTIVITY CHECK
+Result : TCP_CONNECTION_SUCCESSFUL (TCP connection successful, RTT=19.39 ms)
+

@@ -35,12 +35,20 @@ class FlowmeterController extends Controller
 
         // Date range filter for history
         [$startDate, $endDate, $startDateValue, $endDateValue, $period, $dateError] = $this->resolveFilterRange($request, $tz);
+        $reportFormat = $request->query('report_format', 'detail') === 'daily_summary' ? 'daily_summary' : 'detail';
 
-        $history = FlowmeterReading::whereBetween('recorded_at', [$startDate, $endDate])
-            ->orderByDesc('recorded_at')
-            ->orderByDesc('id')
-            ->paginate(25)
-            ->withQueryString();
+        $history = null;
+        $dailySummary = [];
+
+        if ($reportFormat === 'daily_summary') {
+            $dailySummary = $consumptionService->buildDailySummary($startDate, $endDate, $tz);
+        } else {
+            $history = FlowmeterReading::whereBetween('recorded_at', [$startDate, $endDate])
+                ->orderByDesc('recorded_at')
+                ->orderByDesc('id')
+                ->paginate(25)
+                ->withQueryString();
+        }
 
         return view('flowmeter', compact(
             'latest',
@@ -50,6 +58,8 @@ class FlowmeterController extends Controller
             'todayConsumption',
             'monthlyConsumption',
             'history',
+            'dailySummary',
+            'reportFormat',
             'period',
             'startDateValue',
             'endDateValue',
@@ -57,33 +67,43 @@ class FlowmeterController extends Controller
         ));
     }
 
-    public function exportExcel(Request $request)
+    public function exportExcel(Request $request, FlowmeterConsumptionService $consumptionService)
     {
         $tz = config('app.timezone', 'Asia/Jakarta');
         [$startDate, $endDate] = $this->resolveFilterRange($request, $tz);
+        $reportFormat = $request->query('report_format', 'detail') === 'daily_summary' ? 'daily_summary' : 'detail';
 
-        $rows = FlowmeterReading::whereBetween('recorded_at', [$startDate, $endDate])
-            ->orderByDesc('recorded_at')
-            ->orderByDesc('id')
-            ->get();
+        if ($reportFormat === 'daily_summary') {
+            $rows = collect($consumptionService->buildDailySummary($startDate, $endDate, $tz));
+            $filename = 'mfo_flowmeter_daily_summary_' . now($tz)->format('Ymd_Hi') . '.xlsx';
+        } else {
+            $rows = FlowmeterReading::whereBetween('recorded_at', [$startDate, $endDate])
+                ->orderByDesc('recorded_at')
+                ->orderByDesc('id')
+                ->get(['id', 'recorded_at', 'communication_status', 'decoded_totalizer_liters']);
+            $filename = 'mfo_flowmeter_detail_' . now($tz)->format('Ymd_Hi') . '.xlsx';
+        }
 
-        $filename = 'mfo_flowmeter_report_' . now($tz)->format('Ymd_Hi') . '.xlsx';
-
-        return Excel::download(new FlowmeterReportExport($rows), $filename);
+        return Excel::download(new FlowmeterReportExport($rows, $reportFormat), $filename);
     }
 
-    public function exportPdf(Request $request)
+    public function exportPdf(Request $request, FlowmeterConsumptionService $consumptionService)
     {
         $tz = config('app.timezone', 'Asia/Jakarta');
         [$startDate, $endDate] = $this->resolveFilterRange($request, $tz);
+        $reportFormat = $request->query('report_format', 'detail') === 'daily_summary' ? 'daily_summary' : 'detail';
 
-        $reports = FlowmeterReading::whereBetween('recorded_at', [$startDate, $endDate])
-            ->orderByDesc('recorded_at')
-            ->orderByDesc('id')
-            ->limit(3000)
-            ->get();
+        if ($reportFormat === 'daily_summary') {
+            $reports = collect($consumptionService->buildDailySummary($startDate, $endDate, $tz));
+        } else {
+            $reports = FlowmeterReading::whereBetween('recorded_at', [$startDate, $endDate])
+                ->orderByDesc('recorded_at')
+                ->orderByDesc('id')
+                ->limit(3000)
+                ->get(['id', 'recorded_at', 'communication_status', 'decoded_totalizer_liters']);
+        }
 
-        $pdf = Pdf::loadView('exports.flowmeter_pdf', compact('reports', 'startDate', 'endDate'))
+        $pdf = Pdf::loadView('exports.flowmeter_pdf', compact('reports', 'startDate', 'endDate', 'reportFormat'))
             ->setPaper('a4', 'landscape');
 
         return $pdf->stream('mfo_flowmeter_report_' . now($tz)->format('Ymd_Hi') . '.pdf');
