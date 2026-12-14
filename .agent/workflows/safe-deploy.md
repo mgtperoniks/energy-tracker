@@ -61,7 +61,7 @@ docker compose build --no-cache
 docker compose up -d
 
 # Hubungkan kembali symlink storage
-sudo docker compose exec app php artisan storage:link
+docker compose exec app php artisan storage:link
 
 # Clear semua cache dan re-cache
 docker compose exec app php artisan optimize:clear

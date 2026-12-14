@@ -138,28 +138,32 @@ class FlowmeterConsumptionService
 
     /**
      * Calculate running consumption for dashboard cards (Today / Month) using
-     * Latest Valid Totalizer minus Period Baseline (last valid reading before periodStart).
+     * Latest Valid Totalizer minus Period Baseline, with safe post-reset tracking.
      *
-     * @return array{status: string, liters: float|null, m3: float|null, is_stale: bool, reason: string|null}
+     * @return array{status: string, liters: float|null, m3: float|null, is_stale: bool, reason: string|null, since_reset: float|null}
      */
-    public function calculateRunningConsumption(Carbon $periodStart, Carbon $now): array
+    public function calculateRunningConsumption(Carbon $periodStart, Carbon $now, string $tz = 'Asia/Jakarta'): array
     {
-        $latestValid = FlowmeterReading::where('communication_status', 'OK')
+        $periodReadings = FlowmeterReading::where('communication_status', 'OK')
             ->whereNotNull('decoded_totalizer_liters')
             ->whereBetween('recorded_at', [$periodStart, $now])
-            ->orderByDesc('recorded_at')
-            ->orderByDesc('id')
-            ->first(['id', 'recorded_at', 'decoded_totalizer_liters', 'decoder_version']);
+            ->orderBy('recorded_at')
+            ->orderBy('id')
+            ->get(['id', 'recorded_at', 'decoded_totalizer_liters', 'decoder_version']);
 
-        if (!$latestValid) {
+        if ($periodReadings->isEmpty()) {
             return [
-                'status'   => 'NO_DATA',
-                'liters'   => null,
-                'm3'       => null,
-                'is_stale' => false,
-                'reason'   => 'Belum ada data valid',
+                'status'      => 'NO_DATA',
+                'liters'      => null,
+                'm3'          => null,
+                'is_stale'    => false,
+                'reason'      => 'Belum ada data valid',
+                'since_reset' => null,
             ];
         }
+
+        $firstInPeriod = $periodReadings->first();
+        $latestValid   = $periodReadings->last();
 
         $latestOverall = FlowmeterReading::whereBetween('recorded_at', [$periodStart, $now])
             ->orderByDesc('recorded_at')
@@ -168,6 +172,22 @@ class FlowmeterConsumptionService
 
         $isStale = $latestOverall !== null && $latestOverall->id !== $latestValid->id;
 
+        // Detect any reset or decoder change inside the period
+        $lastResetReading = null;
+        $prevVal = (float) $firstInPeriod->decoded_totalizer_liters;
+        $prevDec = $firstInPeriod->decoder_version;
+        foreach ($periodReadings as $idx => $row) {
+            if ($idx === 0) {
+                continue;
+            }
+            $curVal = (float) $row->decoded_totalizer_liters;
+            if ($curVal < $prevVal || $row->decoder_version !== $prevDec) {
+                $lastResetReading = $row;
+            }
+            $prevVal = $curVal;
+            $prevDec = $row->decoder_version;
+        }
+
         $baseline = FlowmeterReading::where('communication_status', 'OK')
             ->whereNotNull('decoded_totalizer_liters')
             ->where('recorded_at', '<', $periodStart)
@@ -175,23 +195,50 @@ class FlowmeterConsumptionService
             ->orderByDesc('id')
             ->first(['id', 'recorded_at', 'decoded_totalizer_liters', 'decoder_version']);
 
+        if ($lastResetReading !== null) {
+            $sinceReset = round(max(0.0, (float) $latestValid->decoded_totalizer_liters - (float) $lastResetReading->decoded_totalizer_liters), 4);
+            $resetLabel = $lastResetReading->recorded_at->copy()->timezone($tz)->format('d M Y, H:i') . ' WIB';
+
+            if (!$baseline) {
+                return [
+                    'status'      => 'NO_BASELINE',
+                    'liters'      => null,
+                    'm3'          => null,
+                    'is_stale'    => $isStale,
+                    'reason'      => 'Baseline awal periode tidak tersedia',
+                    'since_reset' => $sinceReset,
+                ];
+            }
+
+            return [
+                'status'      => 'RESET_IN_PERIOD',
+                'liters'      => $sinceReset,
+                'm3'          => round($sinceReset / 1000.0, 6),
+                'is_stale'    => $isStale,
+                'reason'      => 'Sejak reset ' . $resetLabel,
+                'since_reset' => $sinceReset,
+            ];
+        }
+
         if (!$baseline) {
             return [
-                'status'   => 'NO_BASELINE',
-                'liters'   => null,
-                'm3'       => null,
-                'is_stale' => $isStale,
-                'reason'   => 'Baseline belum tersedia',
+                'status'      => 'NO_BASELINE',
+                'liters'      => null,
+                'm3'          => null,
+                'is_stale'    => $isStale,
+                'reason'      => 'Baseline awal periode tidak tersedia',
+                'since_reset' => null,
             ];
         }
 
         if ($baseline->decoder_version !== $latestValid->decoder_version) {
             return [
-                'status'   => 'SCALE_OR_DECODER_MISMATCH',
-                'liters'   => null,
-                'm3'       => null,
-                'is_stale' => $isStale,
-                'reason'   => 'Baseline tidak valid (perbedaan decoder)',
+                'status'      => 'SCALE_OR_DECODER_MISMATCH',
+                'liters'      => null,
+                'm3'          => null,
+                'is_stale'    => $isStale,
+                'reason'      => 'Baseline tidak valid (perbedaan decoder)',
+                'since_reset' => null,
             ];
         }
 
@@ -199,23 +246,28 @@ class FlowmeterConsumptionService
         $baseVal   = (float) $baseline->decoded_totalizer_liters;
 
         if ($latestVal < $baseVal) {
+            $sinceReset = round(max(0.0, $latestVal - (float) $firstInPeriod->decoded_totalizer_liters), 4);
+            $resetLabel = $firstInPeriod->recorded_at->copy()->timezone($tz)->format('d M Y, H:i') . ' WIB';
+
             return [
-                'status'   => 'RESET_OR_ROLLOVER_DETECTED',
-                'liters'   => null,
-                'm3'       => null,
-                'is_stale' => $isStale,
-                'reason'   => 'Reset/rollover atau perubahan skala',
+                'status'      => 'RESET_IN_PERIOD',
+                'liters'      => $sinceReset,
+                'm3'          => round($sinceReset / 1000.0, 6),
+                'is_stale'    => $isStale,
+                'reason'      => 'Sejak reset ' . $resetLabel,
+                'since_reset' => $sinceReset,
             ];
         }
 
         $liters = round($latestVal - $baseVal, 4);
 
         return [
-            'status'   => 'VALID',
-            'liters'   => $liters,
-            'm3'       => round($liters / 1000.0, 6),
-            'is_stale' => $isStale,
-            'reason'   => null,
+            'status'      => 'VALID',
+            'liters'      => $liters,
+            'm3'          => round($liters / 1000.0, 6),
+            'is_stale'    => $isStale,
+            'reason'      => null,
+            'since_reset' => null,
         ];
     }
 }

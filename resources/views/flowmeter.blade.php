@@ -67,19 +67,24 @@
             <div class="bg-surface-container-lowest p-3 rounded-lg border border-surface-container-low shadow-sm">
                 <div class="text-[10px] font-bold text-outline uppercase tracking-wider">Consumption (Today / Month)</div>
                 <div class="text-xs font-black text-on-surface mono-value mt-0.5">
-                    Today: {{ $todayConsumption['status'] === 'VALID' ? number_format($todayConsumption['liters'], 2) . ' L' : '—' }}
-                    @if(!empty($todayConsumption['is_stale']) && $todayConsumption['status'] === 'VALID')
+                    Today: {{ in_array($todayConsumption['status'], ['VALID', 'RESET_IN_PERIOD'], true) ? number_format($todayConsumption['liters'], 2) . ' L' : '—' }}
+                    @if(!empty($todayConsumption['is_stale']) && in_array($todayConsumption['status'], ['VALID', 'RESET_IN_PERIOD'], true))
                         <span class="text-[10px] font-normal text-outline">(data terakhir)</span>
-                    @elseif($todayConsumption['status'] !== 'VALID' && !empty($todayConsumption['reason']))
+                    @endif
+                    @if(!empty($todayConsumption['reason']))
                         <span class="text-[10px] font-normal text-outline">({{ $todayConsumption['reason'] }})</span>
                     @endif
                 </div>
                 <div class="text-xs font-black text-secondary mono-value">
-                    Month: {{ $monthlyConsumption['status'] === 'VALID' ? number_format($monthlyConsumption['liters'], 2) . ' L' : '—' }}
-                    @if(!empty($monthlyConsumption['is_stale']) && $monthlyConsumption['status'] === 'VALID')
+                    Month: {{ in_array($monthlyConsumption['status'], ['VALID', 'RESET_IN_PERIOD'], true) ? number_format($monthlyConsumption['liters'], 2) . ' L' : '—' }}
+                    @if(!empty($monthlyConsumption['is_stale']) && in_array($monthlyConsumption['status'], ['VALID', 'RESET_IN_PERIOD'], true))
                         <span class="text-[10px] font-normal text-outline">(data terakhir)</span>
-                    @elseif($monthlyConsumption['status'] !== 'VALID' && !empty($monthlyConsumption['reason']))
+                    @endif
+                    @if(!empty($monthlyConsumption['reason']))
                         <span class="text-[10px] font-normal text-outline">({{ $monthlyConsumption['reason'] }})</span>
+                    @endif
+                    @if($monthlyConsumption['status'] === 'NO_BASELINE' && $monthlyConsumption['since_reset'] !== null)
+                        <div class="text-[10px] font-normal text-on-surface-variant mt-0.5">Konsumsi sejak reset: {{ number_format($monthlyConsumption['since_reset'], 2) }} L</div>
                     @endif
                 </div>
             </div>
