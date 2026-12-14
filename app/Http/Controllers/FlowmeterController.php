@@ -30,8 +30,8 @@ class FlowmeterController extends Controller
         $failedCount  = FlowmeterReading::where('communication_status', '!=', 'OK')->count();
 
         $now = Carbon::now($tz);
-        $todayConsumption = $consumptionService->calculatePeriod(Carbon::today($tz)->startOfDay(), $now);
-        $monthlyConsumption = $consumptionService->calculatePeriod($now->copy()->startOfMonth()->startOfDay(), $now);
+        $todayConsumption = $consumptionService->calculateRunningConsumption(Carbon::today($tz)->startOfDay(), $now);
+        $monthlyConsumption = $consumptionService->calculateRunningConsumption($now->copy()->startOfMonth()->startOfDay(), $now);
 
         // Date range filter for history
         [$startDate, $endDate, $startDateValue, $endDateValue, $period, $dateError] = $this->resolveFilterRange($request, $tz);
@@ -103,8 +103,10 @@ class FlowmeterController extends Controller
                 ->get(['id', 'recorded_at', 'communication_status', 'decoded_totalizer_liters']);
         }
 
+        $orientation = $reportFormat === 'daily_summary' ? 'portrait' : 'landscape';
+
         $pdf = Pdf::loadView('exports.flowmeter_pdf', compact('reports', 'startDate', 'endDate', 'reportFormat'))
-            ->setPaper('a4', 'landscape');
+            ->setPaper('a4', $orientation);
 
         return $pdf->stream('mfo_flowmeter_report_' . now($tz)->format('Ymd_Hi') . '.pdf');
     }

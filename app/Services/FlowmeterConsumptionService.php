@@ -135,4 +135,87 @@ class FlowmeterConsumptionService
 
         return $summary;
     }
+
+    /**
+     * Calculate running consumption for dashboard cards (Today / Month) using
+     * Latest Valid Totalizer minus Period Baseline (last valid reading before periodStart).
+     *
+     * @return array{status: string, liters: float|null, m3: float|null, is_stale: bool, reason: string|null}
+     */
+    public function calculateRunningConsumption(Carbon $periodStart, Carbon $now): array
+    {
+        $latestValid = FlowmeterReading::where('communication_status', 'OK')
+            ->whereNotNull('decoded_totalizer_liters')
+            ->whereBetween('recorded_at', [$periodStart, $now])
+            ->orderByDesc('recorded_at')
+            ->orderByDesc('id')
+            ->first(['id', 'recorded_at', 'decoded_totalizer_liters', 'decoder_version']);
+
+        if (!$latestValid) {
+            return [
+                'status'   => 'NO_DATA',
+                'liters'   => null,
+                'm3'       => null,
+                'is_stale' => false,
+                'reason'   => 'Belum ada data valid',
+            ];
+        }
+
+        $latestOverall = FlowmeterReading::whereBetween('recorded_at', [$periodStart, $now])
+            ->orderByDesc('recorded_at')
+            ->orderByDesc('id')
+            ->first(['id']);
+
+        $isStale = $latestOverall !== null && $latestOverall->id !== $latestValid->id;
+
+        $baseline = FlowmeterReading::where('communication_status', 'OK')
+            ->whereNotNull('decoded_totalizer_liters')
+            ->where('recorded_at', '<', $periodStart)
+            ->orderByDesc('recorded_at')
+            ->orderByDesc('id')
+            ->first(['id', 'recorded_at', 'decoded_totalizer_liters', 'decoder_version']);
+
+        if (!$baseline) {
+            return [
+                'status'   => 'NO_BASELINE',
+                'liters'   => null,
+                'm3'       => null,
+                'is_stale' => $isStale,
+                'reason'   => 'Baseline belum tersedia',
+            ];
+        }
+
+        if ($baseline->decoder_version !== $latestValid->decoder_version) {
+            return [
+                'status'   => 'SCALE_OR_DECODER_MISMATCH',
+                'liters'   => null,
+                'm3'       => null,
+                'is_stale' => $isStale,
+                'reason'   => 'Baseline tidak valid (perbedaan decoder)',
+            ];
+        }
+
+        $latestVal = (float) $latestValid->decoded_totalizer_liters;
+        $baseVal   = (float) $baseline->decoded_totalizer_liters;
+
+        if ($latestVal < $baseVal) {
+            return [
+                'status'   => 'RESET_OR_ROLLOVER_DETECTED',
+                'liters'   => null,
+                'm3'       => null,
+                'is_stale' => $isStale,
+                'reason'   => 'Reset/rollover atau perubahan skala',
+            ];
+        }
+
+        $liters = round($latestVal - $baseVal, 4);
+
+        return [
+            'status'   => 'VALID',
+            'liters'   => $liters,
+            'm3'       => round($liters / 1000.0, 6),
+            'is_stale' => $isStale,
+            'reason'   => null,
+        ];
+    }
 }
