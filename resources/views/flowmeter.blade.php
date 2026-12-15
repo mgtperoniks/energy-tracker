@@ -15,10 +15,10 @@
                     $hasExportData = $reportFormat === 'daily_summary' ? !empty($dailySummary) : ($history && $history->isNotEmpty());
                 @endphp
                 @if($hasExportData)
-                    <a href="{{ route('monitoring.flowmeter.export.excel', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue, 'report_format' => $reportFormat]) }}" class="px-3 py-1.5 bg-secondary text-on-secondary font-bold rounded-md hover:bg-secondary/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
+                    <a id="fm-export-excel" href="{{ route('monitoring.flowmeter.export.excel', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue, 'report_format' => $reportFormat]) }}" class="px-3 py-1.5 bg-secondary text-on-secondary font-bold rounded-md hover:bg-secondary/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
                         <span class="material-symbols-outlined text-sm">download</span> Export Excel
                     </a>
-                    <a href="{{ route('monitoring.flowmeter.export.pdf', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue, 'report_format' => $reportFormat]) }}" target="_blank" class="px-3 py-1.5 bg-error text-on-error font-bold rounded-md hover:bg-error/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
+                    <a id="fm-export-pdf" href="{{ route('monitoring.flowmeter.export.pdf', ['period' => $period, 'start_date' => $startDateValue, 'end_date' => $endDateValue, 'report_format' => $reportFormat]) }}" target="_blank" class="px-3 py-1.5 bg-error text-on-error font-bold rounded-md hover:bg-error/90 transition-colors flex items-center gap-1.5 text-xs shadow-sm">
                         <span class="material-symbols-outlined text-sm">picture_as_pdf</span> Export PDF
                     </a>
                 @else
@@ -101,15 +101,15 @@
                 <input type="hidden" name="period" value="custom">
                 <div class="flex-1 w-full">
                     <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">Start Date</label>
-                    <input type="date" name="start_date" value="{{ $startDateValue }}" required class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
+                    <input type="date" id="fm-start-date" name="start_date" value="{{ $startDateValue }}" required onchange="syncFlowmeterExportLinks()" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
                 </div>
                 <div class="flex-1 w-full">
                     <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">End Date</label>
-                    <input type="date" name="end_date" value="{{ $endDateValue }}" required class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
+                    <input type="date" id="fm-end-date" name="end_date" value="{{ $endDateValue }}" required onchange="syncFlowmeterExportLinks()" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
                 </div>
                 <div class="w-full md:w-52">
                     <label class="block text-[10px] font-bold text-outline uppercase tracking-wider mb-1">Report Format</label>
-                    <select name="report_format" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
+                    <select id="fm-report-format" name="report_format" onchange="syncFlowmeterExportLinks()" class="w-full bg-surface border border-outline-variant rounded-md text-sm p-2 text-on-surface focus:border-primary outline-none">
                         <option value="detail" {{ $reportFormat === 'detail' ? 'selected' : '' }}>Detail</option>
                         <option value="daily_summary" {{ $reportFormat === 'daily_summary' ? 'selected' : '' }}>Non-Detail (Daily Summary)</option>
                     </select>
@@ -272,17 +272,24 @@
 </div>
 
 <script>
-    function toggleCustomDates() {
-        const period = document.getElementById('fm-period').value;
-        const box = document.getElementById('fm-custom-dates');
-        if (period === 'custom') {
-            box.classList.remove('hidden');
-            box.classList.add('flex');
-        } else {
-            box.classList.add('hidden');
-            box.classList.remove('flex');
-        }
+    function syncFlowmeterExportLinks() {
+        const startEl = document.getElementById('fm-start-date');
+        const endEl = document.getElementById('fm-end-date');
+        const fmtEl = document.getElementById('fm-report-format');
+        if (!startEl || !endEl || !fmtEl) return;
+
+        ['fm-export-excel', 'fm-export-pdf'].forEach((id) => {
+            const link = document.getElementById(id);
+            if (!link) return;
+            const url = new URL(link.href, window.location.origin);
+            url.searchParams.set('period', 'custom');
+            url.searchParams.set('start_date', startEl.value);
+            url.searchParams.set('end_date', endEl.value);
+            url.searchParams.set('report_format', fmtEl.value);
+            link.href = url.toString();
+        });
     }
+    document.addEventListener('DOMContentLoaded', syncFlowmeterExportLinks);
 
     function openFlowmeterDetailModal(btn) {
         const d = btn.dataset;

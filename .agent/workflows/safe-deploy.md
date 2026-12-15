@@ -70,7 +70,7 @@ docker compose exec app php artisan optimize
 # HANYA jika ada migration baru (BUKAN migrate:fresh!)
 sudo docker compose exec app php artisan migrate --force
 ```
-docker compose restart web
+ini 
 
 
 ### STEP 4: Verifikasi
